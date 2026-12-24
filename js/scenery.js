@@ -307,12 +307,13 @@
   }
 
   // 横長のボタンの台（左上が x, y）
-  function pill(ctx, x, y, w, h) {
+  function pill(ctx, x, y, w, h, o) {
+    o = o || {};
     const r = h / 2.3, box = function (dx, dy, dw, dh, fill) { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x + dx, y + dy, w + dw, h + dh, r); ctx.fill(); };
     box(-1, h * 0.17, 2, 0, 'rgba(60, 35, 5, 0.25)');
-    box(0, h * 0.1, 0, 0, '#d97a00');
+    box(0, h * 0.1, 0, 0, o.edge || '#d97a00');
     box(0, 0, 0, 0, '#ffffff');
-    box(h * 0.07, h * 0.07, -h * 0.14, -h * 0.14, lin(ctx, 0, y, 0, y + h, ['#ffd95e', '#ffbd1a', '#ffa60a']));
+    box(h * 0.07, h * 0.07, -h * 0.14, -h * 0.14, lin(ctx, 0, y, 0, y + h, o.face || ['#ffd95e', '#ffbd1a', '#ffa60a']));
     ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
     ctx.beginPath(); ctx.roundRect(x + h * 0.3, y + h * 0.14, w - h * 0.6, h * 0.26, h * 0.13); ctx.fill();
   }

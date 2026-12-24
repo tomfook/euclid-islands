@@ -62,7 +62,7 @@ run(async (browser) => {
     const s = d.state, u = d.view.s;
     return {
       night: true, kind: s.kind, qi: s.qi, n: s.level.questions.length, intro: d.introOn(), stack: s.stack.slice(), d: s.d, lit: s.lit, auto: !!s.auto, show: d.showing() && d.showing().kind, showK: d.showing() && d.showing().k, missed: s.missed,
-      solved: s.solvedAt >= 0, marks: s.marks.slice(), next: d.nextReady(), button: d.button(), hint: d.hintText(), unit: u, can: d.canIgnite(), tag: d.fireTag(), fire: d.firePoint(), mid: d.floor(0, 17),
+      solved: s.solvedAt >= 0, marks: s.marks.slice(), next: d.nextReady(), button: d.button(), hint: d.hintText(), unit: u, can: d.canIgnite(), douse: d.canDouse(), tag: d.fireTag(), fire: d.firePoint(), mid: d.floor(0, 17),
       hole: s.q.hole, pieces: s.q.pieces.map((p, i) => Object.assign({ at: { x: s.pos[i].x, y: s.pos[i].y - p.h * u * 0.4 }, box: [s.pos[i].x - p.b * u / 2, s.pos[i].y - p.h * u, s.pos[i].x + p.b * u / 2, s.pos[i].y], fitAt: d.fitPlace(i) }, p)),
     };
   });
@@ -243,6 +243,12 @@ run(async (browser) => {
         st = await buildIt();
         assert(!st.solved && st.miss === -1 && st.marks[0] === null && Math.abs(st.shadowTip.x - st.stone.x) > 0.5 * st.unit, '1段少ないと、影の先がくぼみにとどかない');
         await sleep(700); await shot('f1-miss');
+        // 積んだままの間、ボタンは「くずす」。押すと点線の図にもどり、もう1回押すと積む
+        assert(/くずして、つみなおそう/.test(st.hint), '外れたら、くずして積みなおすことを言う');
+        await tap(st.button);
+        st = await snap();
+        assert(!st.pile && st.blocks === q.H - 1, '外れたあとのボタンは、積まずに、くずす');
+        await sleep(300); await shot('f1-undone');
         // 外れる向きは2つある。1段多いほうも試す
         await setBlocks(q.H + 1);
         st = await buildIt();
@@ -393,8 +399,16 @@ run(async (browser) => {
         await shot(`f3-count${i + 1}`);
       } else assert(kinds[0] === 'small' && /もっと つんで/.test(nt.hint), '形は合っているので、もっと積むように言う');
       nt = await nsnap();
-      await tap(nt.pieces[nt.stack[nt.stack.length - 1]].at);
-      assert(!(await nsnap()).auto, '板をさわると、影は消えて、積みなおせる');
+      assert(nt.douse, `問題${i + 1}: 外れて火がついている間は、「ひを けす」が出る`);
+      await shot(`f3-lit${i + 1}`);
+      const kept = nt.stack.join();
+      // 火がついている間のタップは、どこをさわっても、火が消えるだけ（ふだ・ござの板・積んだ板）
+      const rest = nt.pieces.findIndex((p, k) => !nt.stack.includes(k));
+      await tap([nt.tag, nt.pieces[rest].at, nt.pieces[nt.stack[0]].at, nt.tag][i]);
+      nt = await nsnap();
+      assert(!nt.auto && nt.can && nt.stack.join() === kept, `問題${i + 1}: 火が消えて、積む番にもどる。板は、乗りも外れもしない`);
+      if (i === 0) assert(/つんだ いたを タップすると、ござに もどるよ/.test(nt.hint), 'まだ板を外したことがない子には、外し方を言う');
+      await sleep(500); await shot(`f3-out${i + 1}`);
       await clear();
       if (i === 1) {
         // かさを先に置いて、あとから足を下に差しこむ

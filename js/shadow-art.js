@@ -29,6 +29,8 @@
 
   // ---- トーテム ----
 
+  // やり直しのボタン（くずす・ひを けす）の色。進めるボタン（オレンジ・黄）と見分ける
+  const UNDO = { edge: '#2b4568', face: ['#9dbbe0', '#6488b8', '#476a9a'] };
   const BLOCKS = [
     { body: '#c8553d', dark: '#8f3526', eye: 'round' },
     { body: '#3d8f8a', dark: '#24605c', eye: 'sleep' },
@@ -1047,7 +1049,7 @@
   }
 
   Euclid.shadowArt = {
-    BLOCKS: BLOCKS, drawBlock: drawBlock, stick: stick, drawFlame: drawFlame, drawWood: drawWood, campfire: campfire, sparks: sparks, drawKid: drawKid, drawFriend: drawFriend,
+    BLOCKS: BLOCKS, UNDO: UNDO, drawBlock: drawBlock, stick: stick, drawFlame: drawFlame, drawWood: drawWood, campfire: campfire, sparks: sparks, drawKid: drawKid, drawFriend: drawFriend,
     tintedCloud: tintedCloud, farIsle: farIsle, beach: beach, shimmer: shimmer, festival: festival, lid: lid, rockWall: rockWall, frame: frame, leaf: leaf, room: room, moonlit: moonlit, stand: stand, mat: mat, tile: tile,
     hint: hint, star: star, marks: marks, tag: tag, playButton: playButton,
   };

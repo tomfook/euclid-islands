@@ -27,6 +27,11 @@
   const CORE_R = 0.08; // 的のまんなかのしん（絵の大きさ）。光の線がここにかかれば「どまんなか」
   const LASER_R = 0.55; // レーザーの機械の大きさ（はね返った光が戻ってきたら、そこで止まる）
   const DEG = Math.PI / 180;
+  // 鏡の回し方。つまみの所で、当たりの幅は約8ピクセル、どまんなかは約2ピクセルしかないので、ゆっくり動かしたときは細かく回す
+  const TURN_FINE = 0.2; // ゆっくりのとき、鏡が回る割合
+  const TURN_SLOW = 50; // この速さ（ピクセル／秒）までは、いちばん細かい
+  const TURN_FAST = 180; // この速さからは、指と同じだけ回る
+  const TURN_SMOOTH = 80; // 速さをならす時間（ミリ秒）
 
   // 的をすべらせるレール（面2）。壁の少し内がわを1周する。的はこの上だけを動く
   // （鏡のすぐそばに置けると、どの向きの光にも当たってしまう）
@@ -258,6 +263,18 @@
     };
   }
 
+  // 鏡を回す指の速さ（ピクセル／秒）を、ならす。v: いままでの速さ、dist: 動いた長さ、ms: かかった時間。
+  // ならさないと、指をはなす瞬間のぶれ（数ピクセルが一瞬で動く）を、速い動きと取りちがえる
+  function smoothSpeed(v, dist, ms) {
+    const t = Math.max(1, ms);
+    return v + ((dist / t) * 1000 - v) * (1 - Math.exp(-t / TURN_SMOOTH));
+  }
+
+  // 指が鏡のまわりを回った角のうち、鏡が何割だけ回るか。ゆっくりなら5分の1、さっと動かすと同じだけ
+  function turnGain(v) {
+    return geo.clamp(TURN_FINE + ((1 - TURN_FINE) * (v - TURN_SLOW)) / (TURN_FAST - TURN_SLOW), TURN_FINE, 1);
+  }
+
   // 画面の上の説明（2行まで）。答えは書かない（2つの角が同じこと、どこへ置けば・どちらへ向ければ当たるか）。
   // s: { face: 面（0から）, hit: 当たったところか, missed: 外れた光が見えているか, done: 面の的を全部当て終えたか }
   function hintText(s) {
@@ -276,6 +293,7 @@
     hintText: hintText,
     ROOM: ROOM, MIRROR_HALF: MIRROR_HALF, TARGET_R: TARGET_R, BEAM_HALF: BEAM_HALF, HIT_R: HIT_R, CORE_R: CORE_R, LASER_R: LASER_R, RAIL: RAIL, DEFS: DEFS,
     mirrorDir: mirrorDir, mirrorNormal: mirrorNormal, mirrorEnds: mirrorEnds, laserDir: laserDir,
+    smoothSpeed: smoothSpeed, turnGain: turnGain,
     trace: trace, centerOffset: centerOffset, bullseye: bullseye, facing: facing, aim: aim, hitWidth: hitWidth, railPoint: railPoint, railAnswer: railAnswer, build: build,
   };
 });

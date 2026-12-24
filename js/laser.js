@@ -26,6 +26,7 @@
 //   - 面3は、鏡の表を的に向けても、レーザーと的のまんなかに向けても当たらない配置にする（面データのテスト）
 //   - 「どまんなか」（はでな演出）は、光の線が的のしんの絵にかかったときだけ（laser-levels.js の bullseye）。
 //     しんは、いつも的の上にかいておく
+//   - 鏡は、指をゆっくり動かすと細かく回る（laser-levels.js の turnGain）。的や当たりの向きへ、吸いつかせない（答えになる）
 //   - 鏡は表だけが光を返す。裏に当たった光は止まる
 //   - 的を鏡に映して一直線にする見せ方は、ここではしない（「水くみ最短ルート」の種明かし）
 //
@@ -219,6 +220,7 @@
     function grabRadiusPx() { return Math.max(view.scale * 0.9, 36); }
     function targetGrabPx() { return Math.max(view.scale * 1.3, 44); }
     function dragStartPx() { return Math.max(view.scale * 0.2, 8); }
+    function mirrorStartPx() { return 3; } // 鏡は、少しだけ動かしたいことがあるので、小さく
 
     function busy() {
       if (state.title || state.done) return true;
@@ -356,7 +358,7 @@
       if (state.predict) {
         if (geo.dist(sp, toScreen(state.target)) <= targetGrabPx()) state.drag = { kind: 'target', start: sp, active: false };
       } else if (nearMirror(sp)) {
-        state.drag = { kind: 'mirror', start: sp, a0: angleAt(sp), theta0: state.theta, active: false };
+        state.drag = { kind: 'mirror', start: sp, active: false };
       }
     }
 
@@ -367,9 +369,17 @@
       const drag = state.drag;
       if (!drag) return;
       const sp = eventPoint(e);
-      if (!drag.active && geo.dist(drag.start, sp) > dragStartPx()) {
+      if (!drag.active && geo.dist(drag.start, sp) > (drag.kind === 'mirror' ? mirrorStartPx() : dragStartPx())) {
         drag.active = true;
         state.demo = null;
+        if (drag.kind === 'mirror') {
+          // 動かしはじめるまでの分は、回さない（まとめて回すと、鏡がとぶ）
+          drag.a = angleAt(sp);
+          drag.at = sp;
+          drag.t = e.timeStamp;
+          drag.v = 0;
+          return;
+        }
       }
       if (!drag.active) return;
       if (drag.kind === 'target') {
@@ -381,7 +391,12 @@
       // 支点のすぐそばでは向きが定まらないので、回さない
       const c = toScreen(state.level.mirror);
       if (geo.dist(sp, c) < 8) return;
-      state.theta = drag.theta0 + (angleAt(sp) - drag.a0);
+      const a = angleAt(sp);
+      drag.v = levels.smoothSpeed(drag.v, geo.dist(sp, drag.at), e.timeStamp - drag.t);
+      state.theta += Math.atan2(Math.sin(a - drag.a), Math.cos(a - drag.a)) * levels.turnGain(drag.v);
+      drag.a = a;
+      drag.at = sp;
+      drag.t = e.timeStamp;
       everTurned = true;
     }
 

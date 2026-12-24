@@ -22,6 +22,8 @@
 //     合う板なら、ちょうどの所でカチッと止まり、扉が開く。合わない板は、はなすと、自分で「横が合う所」「高さが合う所」へ動いて見せる
 //   面3（build・4問）: 板を積んで、白い石と同じ形の小さいトーテムを作り、火をつけてたしかめる。
 //     積んでいる間は火が小さく、影は出ない（影を見ながら1まいずつ合わせる遊びにしない）。
+//     外れたら、火がついたまま止まる（たしかめる番）。火を消すと、また積む番になる。いまどちらの番かは、ボタン（ひを つける／ひを けす）と、
+//     ござの板のこさで見せる。火がついている間に板をタップしても、火が消えるだけ（積むつもりのない板が、乗ってしまわない）
 //     どの段の板も、石と同じ形だけでは足りず、大きさ（倍率）がそろっていないと合わない（山場）。さいごは、積み足しても同じ形の三角
 //
 // 誤った理解を招かないための決まり（くずさないこと）:
@@ -90,7 +92,7 @@
     let last = now;
     let activePointer = null;
     let rafId = 0;
-    const known = { put: false, stack: false, fire: false }; // やり方を、この子がもう知っているか
+    const known = { put: false, stack: false, fire: false, pull: false }; // やり方を、この子がもう知っているか
 
     // face: 面の番号（1 から）
     function startFace(face) {
@@ -225,6 +227,18 @@
       startAuto(0.7);
     }
 
+    // 積む面: 外れて、火がついたまま止まっているか（「ひを けす」が出る）
+    function canDouse() { return state.kind === 'build' && !!state.auto && state.missed !== null && !state.drag && !solved(); }
+
+    // 積む面: 火を消して、積む番にもどる
+    function douse() { state.auto = null; }
+
+    // 積む面: 積んだ板 at を、火の前から外す
+    function pull(at) {
+      state.stack.splice(at, 1);
+      known.pull = true;
+    }
+
     function solve() {
       state.d = levels.stops(layers(), state.q.hole)[0].d;
       state.auto = null;
@@ -306,11 +320,11 @@
       return { x: e.clientX - rect.left, y: e.clientY - rect.top };
     }
 
-    // さわった所の板。指が少しずれていても拾うが、火や「ひを つける」の上では、板そのものに乗っているときだけ
+    // さわった所の板。指が少しずれていても拾うが、火や「ひを つける」「ひを けす」の上では、板そのものに乗っているときだけ
     function plateAt(sp) {
       let best = -1;
       let bd = Infinity;
-      const reach = canIgnite() && (onFireTag(sp) || geo.dist(sp, firePoint()) < 7 * view.s) ? 0 : 26;
+      const reach = (canIgnite() || canDouse()) && (onFireTag(sp) || geo.dist(sp, firePoint()) < 7 * view.s) ? 0 : 26;
       state.q.pieces.forEach(function (p, i) {
         const c = state.pos[i];
         const hw = (p.b * view.s) / 2;
@@ -373,7 +387,8 @@
       if (state.kind === 'build') {
         if (g.moved) {
           if (g.hover >= 0) state.stack.splice(g.hover, 0, g.i);
-        } else if (at >= 0) state.stack.splice(at, 1); // 積んだ板をタップすると、もどる
+        } else if (g.lit) return; // 火がついていたら、火が消えるだけ
+        else if (at >= 0) pull(at); // 積んだ板をタップすると、もどる
         else if (state.stack.length < levels.MAX_STACK) state.stack.push(g.i);
         if (state.stack.length) known.stack = true;
         return;
@@ -406,11 +421,12 @@
       state.introAt = -100; // さわったら、はじめの場面は終わり
       const i = plateAt(sp);
       if (i < 0) return;
+      const lit = !!state.auto; // 火がついている間にさわったか
       state.auto = null;
       const at = state.stack.indexOf(i);
       if (state.kind === 'pick' && at < 0) state.stack = [];
       const c = state.pos[i];
-      state.drag = { i: i, dx: c.x - sp.x, dy: c.y - sp.y, start: sp, moved: false, hover: -1, prev: at >= 0 ? state.d : null };
+      state.drag = { i: i, dx: c.x - sp.x, dy: c.y - sp.y, start: sp, moved: false, lit: lit, hover: -1, prev: at >= 0 ? state.d : null };
     }
 
     function onMove(e) {
@@ -425,7 +441,7 @@
         const at = state.stack.indexOf(state.drag.i);
         if (state.kind === 'build') {
           state.missed = null;
-          if (at >= 0) state.stack.splice(at, 1);
+          if (at >= 0) pull(at);
         }
       }
       moveDrag(sp);
@@ -469,7 +485,10 @@
         else options.onEnd();
         return;
       }
-      if (geo.dist(sp, firePoint()) < Math.max(44, 10 * view.s) || onFireTag(sp)) ignite();
+      if (geo.dist(sp, firePoint()) < Math.max(44, 10 * view.s) || onFireTag(sp)) {
+        if (canDouse()) douse();
+        else ignite();
+      }
     }
 
     // ---- 描画 ----
@@ -809,6 +828,20 @@
       ctx.restore();
     }
 
+    // 積む面: 積んだ板 i の、ござの上の抜けたあと（どこから来て、どこへもどるか）
+    function drawHollow(i) {
+      ctx.save();
+      ctx.beginPath();
+      poly(shapeAt([state.q.pieces[i]], slot(i), 1));
+      ctx.fillStyle = 'rgba(30, 50, 25, 0.28)';
+      ctx.fill();
+      ctx.setLineDash([6, 5]);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 246, 223, 0.8)';
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // 板を置いておく、ござの四すみ（左上から時計まわり）
     function matCorners() {
       const s = view.s;
@@ -826,7 +859,7 @@
       return [[x0 + s * 2, y0 - s * 4], [x1 - s * 2, y0 - s * 4], [x1, y1 + s * 3], [x0, y1 + s * 3]];
     }
 
-    // 積む面: 「ひを つける」のふだの場所
+    // 積む面: 「ひを つける」「ひを けす」のふだの場所
     function fireTag() {
       const f = firePoint();
       const fs = geo.clamp(view.s * 2.2, 13, 19);
@@ -841,7 +874,8 @@
     }
 
     function drawFireTag() {
-      if (!canIgnite()) return;
+      const off = canDouse();
+      if (!off && !canIgnite()) return;
       const t = fireTag();
       const f = firePoint();
       const beat = 0.5 + 0.5 * Math.sin(now * 5);
@@ -850,13 +884,13 @@
       ctx.lineWidth = Math.max(2.5, view.s * 0.5);
       ctx.beginPath();
       ctx.arc(f.x, f.y, view.s * (6.6 + 0.7 * beat), 0, TAU);
-      ctx.stroke();
-      art.pill(ctx, t.x - t.w / 2, t.y - t.h / 2, t.w, t.h);
-      ctx.fillStyle = '#6b2408';
+      if (!off) ctx.stroke();
+      art.pill(ctx, t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, off ? pics.UNDO : null);
+      ctx.fillStyle = off ? '#ffffff' : '#6b2408';
       ctx.font = '800 ' + t.fs + 'px ' + FONT;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('ひを つける', t.x, t.y + 1);
+      ctx.fillText(off ? 'ひを けす' : 'ひを つける', t.x, t.y + 1);
       ctx.restore();
     }
 
@@ -975,6 +1009,8 @@
         return 'しろい いしを、かげで ぴったり かくそう！\nいしと おなじ ほそながさの いたは どれかな？';
       }
       if (state.auto && !state.missed) return 'どうかな…？';
+      // 外し方は、まだ外したことがない子にだけ言う
+      if (state.missed && state.missed !== 'small' && !state.auto && !known.pull) return 'どの いたを かえたら いいかな？\nつんだ いたを タップすると、ござに もどるよ';
       if (state.missed === 'small') return 'もっと つんで、おおきく してみよう';
       if (state.missed === 'size') return 'どの いたも、かたちは いいみたい\n' + (at ? 'どれを かえると、いしの ますと そろうかな？' : 'おおきさは そろっているかな？');
       if (state.missed === 'bend') return 'よこの せんが、とちゅうで まがっているね\nまっすぐ つながる いたは どれかな？';
@@ -1009,11 +1045,12 @@
       if (t >= 0 && state.q.free) drawFans(layers(), floor(0, state.d), 1);
       drawFire();
       stamp(scene.mat.img, scene.mat.x, scene.mat.y);
+      if (state.kind === 'build' && !solved()) state.stack.forEach(drawHollow);
       const held = g && g.moved && state.stack.indexOf(g.i) < 0 ? g.i : -1;
       state.q.pieces.forEach(function (p, i) {
         if (i === held || state.stack.indexOf(i) >= 0) return;
         ctx.save();
-        ctx.globalAlpha = !solved() ? 1 : state.kind === 'pick' ? 0.75 : 0.45;
+        ctx.globalAlpha = state.kind === 'pick' ? (solved() ? 0.75 : 1) : solved() || state.auto ? 0.45 : 1; // 積む面で火がついている間は、うすい（いまは積む番ではない）
         drawPlate(i, state.pos[i], false);
         ctx.restore();
       });
@@ -1091,7 +1128,7 @@
       // 動作確認用の窓。遊びのロジックからは使わない
       debug: {
         state: state, view: view, hintText: hintText, showing: showing,
-        introOn: introOn, nextReady: nextReady, slot: slot, floor: floor, wall: wall, fitPlace: fitPlace, canIgnite: canIgnite, fireTag: fireTag,
+        introOn: introOn, nextReady: nextReady, slot: slot, floor: floor, wall: wall, fitPlace: fitPlace, canIgnite: canIgnite, canDouse: canDouse, fireTag: fireTag,
         firePoint: firePoint,
         button: function () { return view.button; }, now: function () { return now; },
       },

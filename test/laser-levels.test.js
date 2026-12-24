@@ -244,3 +244,34 @@ test('レールの上の点: 部屋のどこを指しても、いちばん近い
   assert.deepEqual(L.railPoint({ x: 6.9, y: 0 }), { x: L.RAIL.x1, y: 0 });
   assert.deepEqual(L.railPoint({ x: 20, y: -20 }), { x: L.RAIL.x1, y: L.RAIL.y0 });
 });
+
+test('鏡は、指をゆっくり動かすと細かく、さっと動かすと指と同じだけ回る', () => {
+  assert.equal(L.turnGain(0), 0.2);
+  assert.equal(L.turnGain(40), 0.2);
+  assert.equal(L.turnGain(400), 1);
+  for (let v = 0; v < 300; v += 5) assert.ok(L.turnGain(v + 5) >= L.turnGain(v));
+});
+
+test('ゆっくりなら、どまんなかの幅が、いちばん小さい画面でも指の4ピクセル以上ある', () => {
+  const unit = (390 - 24) / (L.ROOM.x1 - L.ROOM.x0); // 390x844 の1目もり
+  for (const def of L.DEFS.filter((d) => !d.predict)) {
+    const lv = L.build(def, () => 0.9);
+    for (const t of lv.targets) {
+      const mid = L.aim(lv, t);
+      let w = 0;
+      for (const s of [-1, 1]) for (let k = 0; L.bullseye(L.trace(lv, mid + s * k, t), t); k += 0.0005) w += 0.0005;
+      assert.ok((w * L.MIRROR_HALF * unit) / L.turnGain(0) > 4, `${JSON.stringify(t)}`);
+    }
+  }
+});
+
+test('指をはなす瞬間のぶれは、速い動きに数えない', () => {
+  let v = 0;
+  for (let i = 0; i < 30; i++) v = L.smoothSpeed(v, 0.5, 16); // ゆっくり（約31ピクセル／秒）
+  assert.equal(L.turnGain(v), 0.2);
+  assert.ok(L.turnGain(L.smoothSpeed(v, 4, 8)) < 0.5); // 4ピクセルのぶれ
+  // さっと動かしつづければ、0.2秒で指と同じになる
+  v = 0;
+  for (let i = 0; i < 12; i++) v = L.smoothSpeed(v, 6, 16);
+  assert.equal(L.turnGain(v), 1);
+});
