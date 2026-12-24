@@ -24,6 +24,7 @@
 //   - つむ前のトーテムは、点線の図でかく。まだ無いものなので、影も無い
 //   - トーテムの影に入った所の棒は暗くし、棒の影も、トーテムの影より先だけにする
 //   - 選んでいる間は、合っている合図を出さない。光の帯は、日が沈む間だけ見せる（出したままだと、帯をたどるだけで答えが読める）
+//   - 外れて積んだままの間は、ボタンを「くずす」にする（「つむ」のままだと、いま積む番なのか、外す番なのかが読めない）
 //   - たき火のように近い光では、影の長さが立つ場所で変わる。さいごの夜の場面で、自由に触って見くらべられる
 //
 // 場所は「段」の座標（トーテムの足もとが原点。影のほうが x の正、上が y の正）で持ち、画面への変換は P だけが行う。
@@ -130,7 +131,7 @@
     let last = 0;
     let activePointer = null;
     let rafId = 0;
-    const ever = { height: false, fire: false, kid: false }; // やり方を、この子がもう知っているか
+    const ever = { height: false, fire: false, redo: false, kid: false }; // やり方を、この子がもう知っているか
     const run = Euclid.starRun.create('shadow'); // 通しの星（1回で合った問題に1つ）
     const FACES = 1 + Euclid.shadowNightLevels.FACES.length;
     let night = null; // 夜の面（動いている間だけ）
@@ -268,6 +269,16 @@
       ever.fire = true;
     }
 
+    // 外れて、積んだまま止まっているか（ボタンは「くずす」になる）
+    function standing() { return !!state.pile && state.pile.done && !state.solved; }
+
+    // 外れたトーテムをくずして、点線の図にもどす
+    function unpile() {
+      state.pile = null;
+      state.demo = null;
+      ever.redo = true;
+    }
+
     // いま何こぶんの高さまで積めたか（落ちてくる途中は小数）
     function piled() {
       const p = state.pile;
@@ -318,7 +329,7 @@
       const since = now - Math.max(state.quietSince, state.turnAt + TURN_LEN);
       if (now - state.faceAt > Euclid.faceBanner.LENGTH && !state.demo && !state.drag && !busy() && !state.solved && since > wait) {
         // おてほんは、やり方をまだ知らないことにだけ出す
-        const next = !ever.height ? 'height' : !ever.fire ? 'fire' : null;
+        const next = standing() ? (!ever.redo ? 'fire' : null) : !ever.height ? 'height' : !ever.fire ? 'fire' : null;
         if (next) state.demo = { kind: next, at: now, len: DEMO_LEN };
         else touched();
       }
@@ -392,7 +403,7 @@
       state.demo = null;
       state.tap = null;
       state.drag = g;
-      state.pile = null; // 外れたトーテムを片づけて、決め直す
+      if (standing()) unpile(); // 積んだままでも、さわればくずれて、決め直せる
       moveDrag(sp);
     }
 
@@ -456,6 +467,7 @@
       const b = button();
       if (geo.dist(sp, b) > b.r + 12) return;
       if (nextReady()) goNext();
+      else if (standing()) unpile();
       else pile();
     }
 
@@ -934,15 +946,19 @@
       ctx.translate(b.x, b.y);
       ctx.scale(k, k);
       ctx.globalAlpha = ready ? 1 : 0.45;
-      const y = art.button(ctx, b.r * 1.03, { edge: '#7d2c14', face: ['#ffa26b', '#e4693c', '#c44d27'] });
-      ctx.translate(0, y + b.r * 0.72);
-      pics.drawBlock(ctx, u, 1, false);
-      ctx.translate(0, -u);
-      pics.drawBlock(ctx, u, 2, false);
-      ctx.translate(0, -u * 1.35);
-      pics.drawBlock(ctx, u, 0, true);
+      const again = standing();
+      const y = art.button(ctx, b.r * 1.03, again ? pics.UNDO : { edge: '#7d2c14', face: ['#ffa26b', '#e4693c', '#c44d27'] });
+      // 積み木の絵 [横, 下からの高さ, 傾き, 色, 頭か]。くずすときは、ばらばら
+      (again ? [[-0.62, 1.12, -0.18, 1, false], [0.62, 1.2, 0.3, 2, false], [0.1, 0.12, 0.75, 0, true]]
+        : [[0, 1.44, 0, 1, false], [0, 0.44, 0, 2, false], [0, -0.91, 0, 0, true]]).forEach(function (q) {
+        ctx.save();
+        ctx.translate(q[0] * u, y + q[1] * u);
+        ctx.rotate(q[2]);
+        pics.drawBlock(ctx, u, q[3], q[4]);
+        ctx.restore();
+      });
       ctx.restore();
-      if (ready) pics.tag(ctx, view.w, b.x, b.y + b.r + 16, 'つむ', 15);
+      if (ready) pics.tag(ctx, view.w, b.x, b.y + b.r + 16, again ? 'くずす' : 'つむ', 15);
     }
 
     function drawNext() {
@@ -958,7 +974,7 @@
       }
       if (state.pile) {
         if (!state.pile.done) return '';
-        return state.lastMiss < 0 ? 'くぼみまで とどかなかった…' : 'くぼみを とおりすぎた…';
+        return (state.lastMiss < 0 ? 'くぼみまで とどかなかった…' : 'くぼみを とおりすぎた…') + '\nくずして、つみなおそう';
       }
       if (turned() < 1) return state.qi === 0 ? 'ひが しずんでいくよ\nよるに なるまえに、まきを あつめよう！' : 'ひが もっと しずんだ！ かげが のびるよ';
       if (state.tries) return 'くぼみと ぼうの さきを むすんで\nひかりの せんを めで のばしてみよう';
