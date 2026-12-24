@@ -3,11 +3,12 @@
 - Respond in the user's language.
 - When the user omits the year from a date (e.g., "March 5"), interpret it as the current year. Determine the year dynamically at runtime and always verify when writing dates.
 - `knowledge/` is a symlink. The Glob tool cannot follow symlinks, so use Read or Grep (not Glob) to access files under `knowledge/`.
+- 文書とコードのコメントでは、このゲームを作って決めている人（Claude Code に指示を出すユーザー）を「作者」と書く。「ユーザー」は遊ぶ人と読みちがえられるので使わない。遊ぶ人は「子ども」か「遊ぶ人」と書く（2026-12-25、作者と決めた）。
 - どのゲームも、遊んだ体験で誤った数学的理解を植え付けない。偶然を必然に見せず、うまくいかない場面（反例）を遊びの道筋に入れる（詳細は `docs/PROJECT_SUMMARY.md` の設計原則6）。
 - ゲームの見せ方（しるし・絵・演出）を変えるときは、描画だけの仮の形で静止画を作り、先に見せて決めてもらう。操作の前と後の両方の画面を撮る。問題の表・テスト・通しプレイを直すのは、決まってから（夕日のトーテムの面2は、5つの形を、毎回テストまで直してから見せていた。2026-12-17）。
 - 案のちがいが動き（回る・重なる・消えるなど）にあるときは、静止画に加えて、案を切りかえて触れる仮のページも渡し、触って決めてもらう。仮のページはリポジトリの外に作る（水かがみの入り江の面1は、静止画だけで選んだ案を本番に入れたあと、別の案に作り直した。2026-12-17）。
 - 仮のページを見せる前と、本番に入れてよいかを聞く前にも、`docs/PROJECT_SUMMARY.md` の「8つの点検」の節を開いて、8つとも当てる（とくに「答えがはじめから見えていないか」）。
-- 仮のページの改善は、1回に1点ずつ直して見せる（2026-12-22、ユーザーの要望）。
+- 仮のページの改善は、1回に1点ずつ直して見せる（2026-12-22、作者の要望）。
 
 ## Project Overview
 
@@ -26,7 +27,7 @@
 - タブレットで遊ぶ: 同じ Wi-Fi で `python3 serve.py` を実行し、出てきたアドレスを開く。`python3 -m http.server` は使わない（古い `js/` が混ざって止まる。わけは `docs/PROJECT_SUMMARY.md` の Tech Stack）
 - 単体テスト: `node --test test/*.test.js`（`npm test` でも同じ。引用符で囲むと Node 20 で落ちる）
 - 通しプレイ: `npm install` のあと `npm run test:e2e`（全部で約40分。2本ずつ並行に流すと約28分。1本だけなら `node e2e/<file>.play.js <mouse|touch>`。島の地図は、うしろに `places`（出入り）か `record`（攻略の記録）を付けると半分ずつ流せる）。並行に流すときは、先に `/tmp` とメモリの空き（`free -m`）を見て、空きが少なければ2本ずつにする。流している間は、撮影用などのブラウザを足して動かさない（時間をねらう検査が落ちる）。`E2E_SHOTS=<dir>` で画像を保存する。本数・時間・並行の記録は `docs/PROJECT_SUMMARY.md` の Tech Stack
-- 公開: main に push すると、単体テストが通りしだい https://tomfook.github.io/euclid-islands/ に出る（通しプレイは自動では流れない）。ゲームの中身や見た目を変えるときは、ブランチを切り、通しプレイと見た目を確かめてから main にマージする。文書や小さな直しは、main に直接コミットしてよい。常設の `dev` ブランチは作らない（2026-12-25、ユーザーと決めた）
+- 公開: main に push すると、単体テストが通りしだい https://tomfook.github.io/euclid-islands/ に出る（通しプレイは自動では流れない）。ゲームの中身や見た目を変えるときは、ブランチを切り、通しプレイと見た目を確かめてから main にマージする。文書や小さな直しは、main に直接コミットしてよい。常設の `dev` ブランチは作らない（2026-12-25、作者と決めた）
 - ファイルごとの役割は `docs/CODE_MAP.md`。`js/` のファイルを足す・消す・分けるときは、そこも直す
 
 ## Code Rules
