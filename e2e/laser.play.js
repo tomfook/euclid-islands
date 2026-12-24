@@ -329,13 +329,13 @@ run(async (browser) => {
     assert(st.traces.length === 2 && st.traces[1].stop !== 'target', `鏡の表を的に向けて撃つと外れる（${st.traces[1] && st.traces[1].stop}）`);
     await checkHint('面3で外れたあと', 'はずれ');
     await shot('f3-miss');
-    // 裏をレーザーへ向けて撃つ: 光は鏡の裏で止まる
+    // 裏をレーザーへ向けて撃つ: 表と同じように、入る角と出る角が等しいままはね返る
     st = await snap();
     const back = await page.evaluate(() => { const s = Euclid.current.debug.state, d = Euclid.laserLevels.laserDir(s.level); return Math.atan2(-d.x, d.y) + 0.4; });
     st = await turnTo(back);
     await tap(st.fireButton);
     st = await until((s) => !s.fire && s.traces.length === 3, 3000);
-    assert(st.traces[2].stop === 'back', '鏡の裏に当たった光は、そこで止まる');
+    assert(st.traces[2].stop !== 'target' && st.traces[2].equal === true, `鏡の裏に当たった光も、入る角と出る角が等しいままはね返る（${st.traces[2].stop}）`);
     await shot('f3-back');
     // 入る角と同じ角で出るように向けて撃つ（当たる）
     st = await turnTo(st.aim + 0.005);

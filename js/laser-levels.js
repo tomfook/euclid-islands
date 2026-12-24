@@ -1,7 +1,7 @@
 // 「レーザー」の面データと光の道すじ。DOM に触れないので Node でも検証できる。
 //
 // 部屋の中に、レーザー・鏡（支点のまわりに回る）・的がある。レーザーはいつも鏡の支点をねらっている。
-// 鏡は表だけが光を返し、裏に当たった光は止まる。
+// 鏡は、表も裏も同じように光を返す（2026-12-24、作者の注文）。
 // 光の向きは、いつも本当の反射で決める（geometry.js の reflectDir。入る角と出る角が等しい）。
 // 当たりの許容は、的の見た目の大きさと光の太さだけ（HIT_R）。
 //
@@ -113,9 +113,9 @@
   // 光の道すじ。target は、いま出ている的（無ければ null）。
   // 返す値:
   //   segs   光の線分の列（レーザー → 鏡 → …）
-  //   bounce 鏡の表ではね返ったときの記録（at: はね返った場所、alphaIn / alphaOut: 入る角と出る角（鏡の面から測る）、
+  //   bounce 鏡ではね返ったときの記録（at: はね返った場所、alphaIn / alphaOut: 入る角と出る角（鏡の面から測る）、
   //          inDir: はね返った場所からレーザーのほうへ向かう向き、outDir: 出ていく向き、mIn / mOut: 扇をかく鏡の面の向き）
-  //   stop   'target'（的に当たった）/ 'wall' / 'back'（鏡の裏で止まった）/ 'laser'（レーザーに戻った）
+  //   stop   'target'（的に当たった）/ 'wall' / 'laser'（レーザーに戻った）
   function trace(level, theta, target) {
     let o = { x: level.laser.x, y: level.laser.y };
     let d = laserDir(level);
@@ -126,7 +126,8 @@
       let best = rayRoom(o, d);
       let kind = 'wall';
       const ends = mirrorEnds(level, theta);
-      const tm = geo.raySegment(o, d, ends[0], ends[1]);
+      // 鏡は1枚の平らな板なので、はね返った光がもう一度当たることはない
+      const tm = bounce ? null : geo.raySegment(o, d, ends[0], ends[1]);
       if (tm !== null && tm < best) { best = tm; kind = 'mirror'; }
       if (target) {
         const tt = geo.rayCircle(o, d, target, HIT_R);
@@ -139,10 +140,7 @@
       const p = { x: o.x + d.x * best, y: o.y + d.y * best };
       segs.push({ a: o, b: p });
       if (kind !== 'mirror') { stop = kind; break; }
-      const n = mirrorNormal(theta);
-      const dn = d.x * n.x + d.y * n.y;
-      if (dn >= 0) { stop = 'back'; break; }
-      const r = geo.reflectDir(d, n);
+      const r = geo.reflectDir(d, mirrorNormal(theta)); // 法線が逆を向いていても（裏でも）、はね返る向きは同じ
       const m = mirrorDir(theta);
       const inDir = { x: -d.x, y: -d.y };
       const mIn = inDir.x * m.x + inDir.y * m.y >= 0 ? m : { x: -m.x, y: -m.y };
@@ -211,7 +209,7 @@
     return { x: x, y: RAIL.y1 };
   }
 
-  // はね返った光がレールを横切る場所（鏡の表に当たらないときは null）
+  // はね返った光がレールを横切る場所（鏡に当たらないときは null）
   function railAnswer(level, theta) {
     const b = trace(level, theta, null).bounce;
     if (!b) return null;

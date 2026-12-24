@@ -27,7 +27,7 @@
 //   - 「どまんなか」（はでな演出）は、光の線が的のしんの絵にかかったときだけ（laser-levels.js の bullseye）。
 //     しんは、いつも的の上にかいておく
 //   - 鏡は、指をゆっくり動かすと細かく回る（laser-levels.js の turnGain）。的や当たりの向きへ、吸いつかせない（答えになる）
-//   - 鏡は表だけが光を返す。裏に当たった光は止まる
+//   - 鏡は、表も裏も同じように光を返す（どちらの面でも、入る角と出る角は等しい）
 //   - 的を鏡に映して一直線にする見せ方は、ここではしない（「水くみ最短ルート」の種明かし）
 //
 // 状態はすべて「目もり」の座標で持ち、画面への変換は view だけが行う。
@@ -761,26 +761,6 @@
       ctx.restore();
     }
 
-    // 鏡の裏で止まった光のしるし（光はそこで消える）
-    function drawBackStop(tr, alpha) {
-      if (tr.stop !== 'back') return;
-      const p = toScreen(tr.end);
-      const r = Math.max(view.scale * 0.28, 9);
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = '#ffe9a8';
-      ctx.lineWidth = 2.5;
-      ctx.lineCap = 'round';
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * TAU + 0.26;
-        ctx.beginPath();
-        ctx.moveTo(p.x + Math.cos(a) * r * 0.45, p.y + Math.sin(a) * r * 0.45);
-        ctx.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
     function fanR() { return Math.max(view.scale * 1.05, 26); }
     function beamW() { return Math.max(levels.BEAM_HALF * 2 * view.scale, 3); }
 
@@ -795,8 +775,8 @@
           ? 0.8 * (1 - geo.clamp((now - t.at - MISS_HOLD) / MISS_FADE, 0, 1))
           : 0.3 + 0.15 * (i / Math.max(1, state.traces.length - 1));
         // 撃ったときの鏡も、うすく残す（扇は、そのときの鏡の面から測っている。いまの鏡とは向きがちがう）
-        // いまの鏡が同じ向きなら、かかない
-        if (Math.abs(Math.sin(t.theta - state.theta)) > 0.01 || Math.cos(t.theta - state.theta) < 0) {
+        // いまの鏡がぴったり重なるなら（裏表が逆でも）、かかない
+        if (Math.abs(Math.sin(t.theta - state.theta)) > 0.01) {
           const ends = levels.mirrorEnds(lv, t.theta).map(toScreen);
           ctx.save();
           ctx.globalAlpha = Math.min(1, alpha * 2.2);
@@ -810,7 +790,6 @@
           ctx.restore();
         }
         strokePath(t.tr.segs, Infinity, BEAM, beamW() * 0.8, alpha);
-        drawBackStop(t.tr, Math.min(1, alpha * 1.6));
         if (t.tr.bounce) {
           fan(t.tr.bounce.at, t.tr.bounce.mIn, t.tr.bounce.inDir, fr * (newest ? 1 : 0.8), Math.min(1, alpha * 1.25));
           outFan(t.tr.bounce, fr * (newest ? 1 : 0.8), Math.min(1, alpha * 1.25), t.bounceAt);
@@ -821,7 +800,6 @@
         // 面1: 光はいつも出ている。入る角と出る角の扇も、いつも見せる
         const tr = currentTrace();
         strokePath(tr.segs, Infinity, BEAM, beamW(), 1);
-        drawBackStop(tr, 1);
         if (tr.bounce) {
           fan(tr.bounce.at, tr.bounce.mIn, tr.bounce.inDir, fr, 1);
           fan(tr.bounce.at, tr.bounce.mOut, tr.bounce.outDir, fr, 1);
@@ -833,7 +811,6 @@
         const f = state.fire;
         const reach = fireReach();
         strokePath(f.tr.segs, reach, BEAM, beamW(), 1);
-        if (reach >= f.len) drawBackStop(f.tr, 1);
         if (f.tr.bounce) {
           const first = geo.dist(f.tr.segs[0].a, f.tr.segs[0].b);
           if (reach >= first) {
