@@ -52,7 +52,7 @@ run(async (browser) => {
       blocks: s.blocks, column: Array.from({ length: 11 }, (_, y) => d.P(0, y)), pile: s.pile ? { n: s.pile.n, done: s.pile.done } : null, shadowTip: d.P(d.shade(d.piled()), 0),
       stick: d.P(s.stickX, 0), stickTop: d.P(s.stickX, q.h), stickTip: d.P(s.stickX + d.stickShade(), 0), stone: d.P(q.D, 0),
       turned: d.turned(), slope: d.stickShade() / q.h,
-      solved: s.solved, miss: s.lastMiss, marks: s.marks.slice(), next: d.nextReady(), busy: d.busy(), button: d.button(), demo: s.demo ? s.demo.kind : null, hint: d.hintText(),
+      solved: s.solved, miss: s.lastMiss, marks: s.marks.slice(), next: d.nextReady(), busy: d.busy(), button: d.button(), handle: d.handle(), demo: s.demo ? s.demo.kind : null, hint: d.hintText(),
     });
   });
   // 夜の面の状態
@@ -239,6 +239,27 @@ run(async (browser) => {
         const x0 = st.stick.x;
         st = await drag(st.stickTop, { x: st.stickTop.x + 2 * st.unit, y: st.stickTop.y });
         assert(Math.abs(st.stick.x - x0) < 0.01, '棒は、動かせない');
+        // 数のバッジの上下の三角を押すと、1段ずつ動く
+        const arrow = (s, dir) => ({ x: s.handle.x, y: s.handle.y - dir * (s.handle.r + 9) });
+        await setBlocks(2);
+        await sleep(700);
+        await tap(arrow(await snap(), 1));
+        assert((await snap()).blocks === 3, '上の三角を押すと、1段ふえる');
+        await sleep(700);
+        await tap(arrow(await snap(), -1));
+        assert((await snap()).blocks === 2, '下の三角を押すと、1段へる');
+        await sleep(700);
+        const same = arrow(await snap(), 1);
+        await tap(same); await tap(same);
+        assert((await snap()).blocks === 4, '同じ所を続けて押すと、同じ向きに2段動く（逆の三角に当たらない）');
+        await sleep(700);
+        const far = arrow(await snap(), -1);
+        for (let k = 0; k < 5; k++) await tap(far);
+        assert((await snap()).blocks === 1, '押しすぎても、1段で止まる');
+        await sleep(700);
+        const from = arrow(await snap(), 1);
+        st = await drag(from, { x: from.x, y: from.y - 2 * st.unit });
+        assert(st.blocks === 3, '三角から引いても、取っ手として動く');
         await setBlocks(q.H - 1);
         st = await buildIt();
         assert(!st.solved && st.miss === -1 && st.marks[0] === null && Math.abs(st.shadowTip.x - st.stone.x) > 0.5 * st.unit, '1段少ないと、影の先がくぼみにとどかない');
