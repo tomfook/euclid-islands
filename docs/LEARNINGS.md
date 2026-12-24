@@ -8,9 +8,9 @@ Project-specific lessons. Record failures, constraints, and pitfalls discovered 
 
 Written by `/kaizen-update-docs`: one line per day an inventory was made, newest first, three days at most. A promotion candidate that has no entry (one that comes from auto memory, for example) is also placed here. The format is under "Markers" below.
 
-- **Inventory**: 2026-12-24 (knowledge@ae8756c) — 絞り込み（差分は0件。2026-12-23 以降の3件を判定。2回めは、差分に関係しうる 2026-12-24 の1件を判定。3回めは、2026-12-24 の2件を判定）。卒業 2（0 + 1 + 1） / 候補 0 / 先送り 0
+- **Inventory**: 2026-12-25 (knowledge@092ec7c) — 絞り込み（差分3件に関係するエントリは無し。2026-12-24 以降の2件を判定）。卒業 0 / 候補 0 / 先送り 0
+- **Inventory**: 2026-12-24 — 卒業 2 / 候補 0 / 先送り 0
 - **Inventory**: 2026-12-23 — 卒業 2 / 候補 0 / 先送り 0
-- **Inventory**: 2026-12-21 — 卒業 0 / 候補 0 / 先送り 0
 
 ## Entry Format
 
