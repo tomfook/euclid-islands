@@ -269,6 +269,7 @@ run(async (browser) => {
         await tap(st.button);
         st = await snap();
         assert(!st.pile && st.blocks === q.H - 1, '外れたあとのボタンは、積まずに、くずす');
+        assert(/どこに あたるかな/.test(st.hint) && !/のばし|むすん/.test(st.hint), 'くずしたあとのヒントは、考え方をたずねる（線を引っぱれるようには言わない）');
         await sleep(300); await shot('f1-undone');
         // 外れる向きは2つある。1段多いほうも試す
         await setBlocks(q.H + 1);
