@@ -1,0 +1,59 @@
+## Instructions for Claude Code
+
+- Respond in the user's language.
+- When the user omits the year from a date (e.g., "March 5"), interpret it as the current year. Determine the year dynamically at runtime and always verify when writing dates.
+- `knowledge/` is a symlink. The Glob tool cannot follow symlinks, so use Read or Grep (not Glob) to access files under `knowledge/`.
+- どのゲームも、遊んだ体験で誤った数学的理解を植え付けない。偶然を必然に見せず、うまくいかない場面（反例）を遊びの道筋に入れる（詳細は `docs/PROJECT_SUMMARY.md` の設計原則6）。
+- ゲームの見せ方（しるし・絵・演出）を変えるときは、描画だけの仮の形で静止画を作り、先に見せて決めてもらう。操作の前と後の両方の画面を撮る。問題の表・テスト・通しプレイを直すのは、決まってから（夕日のトーテムの面2は、5つの形を、毎回テストまで直してから見せていた。2026-12-17）。
+- 案のちがいが動き（回る・重なる・消えるなど）にあるときは、静止画に加えて、案を切りかえて触れる仮のページも渡し、触って決めてもらう。仮のページはリポジトリの外に作る（水かがみの入り江の面1は、静止画だけで選んだ案を本番に入れたあと、別の案に作り直した。2026-12-17）。
+- 仮のページを見せる前と、本番に入れてよいかを聞く前にも、`docs/PROJECT_SUMMARY.md` の「8つの点検」の節を開いて、8つとも当てる（とくに「答えがはじめから見えていないか」）。
+- 仮のページの改善は、1回に1点ずつ直して見せる（2026-12-22、ユーザーの要望）。
+
+## Project Overview
+
+小学生向けにユークリッド幾何を遊びで体験させるミニゲーム11本のオムニバス『ユークリー島』
+
+**Current Status**: 11本とも、島の地図から遊べる。ボス3本は閉じた石のとびらで、その島のほかのゲームを全部攻略すると開く。攻略したゲームは記録に残り、地図にはたが立つ（通しで全部の星を取ると、赤い特別なはた）。11本を全部攻略すると、地図に船が来て、エンディング「はたの船出」が見られる。タブレット実機での確認はまだ。面の数・旧名・決めたことは `docs/PROJECT_SUMMARY.md`
+
+## Next Steps
+
+1. タブレット実機で11本と、地図のとびらが開くところ、エンディングを確かめる（残件は `docs/NEXT_STEPS.md`）
+2. When you reach a stopping point, record learnings with `/kaizen-reflect-learning`
+
+## Run and Test
+
+- 遊ぶ: `index.html` をブラウザで直接開く（サーバー不要）。何も付けなければタイトル画面が出て、はじめるボタンで島の地図へ、場所をタップするとゲームが始まる（左上の「ちず」ボタンで地図へ戻る）。`?game=` を付けると、地図を通らずにそのゲームだけを開く（動作確認用。「ちず」ボタンは出ない。例: `?game=treasure` で「宝の地図」）。`&face=2` でその面から始まり、`&seed=数字` で配置や順番が毎回同じになる。名前の一覧は `js/main.js` の冒頭、`face` の数字の意味は同じファイルの `face` のコメント
+- タブレットで遊ぶ: 同じ Wi-Fi で `python3 serve.py` を実行し、出てきたアドレスを開く。`python3 -m http.server` は使わない（古い `js/` が混ざって止まる。わけは `docs/PROJECT_SUMMARY.md` の Tech Stack）
+- 単体テスト: `node --test test/*.test.js`（`npm test` でも同じ。引用符で囲むと Node 20 で落ちる）
+- 通しプレイ: `npm install` のあと `npm run test:e2e`（全部で約40分。2本ずつ並行に流すと約28分。1本だけなら `node e2e/<file>.play.js <mouse|touch>`。島の地図は、うしろに `places`（出入り）か `record`（攻略の記録）を付けると半分ずつ流せる）。並行に流すときは、先に `/tmp` とメモリの空き（`free -m`）を見て、空きが少なければ2本ずつにする。流している間は、撮影用などのブラウザを足して動かさない（時間をねらう検査が落ちる）。`E2E_SHOTS=<dir>` で画像を保存する。本数・時間・並行の記録は `docs/PROJECT_SUMMARY.md` の Tech Stack
+- ファイルごとの役割は `docs/CODE_MAP.md`。`js/` のファイルを足す・消す・分けるときは、そこも直す
+
+## Code Rules
+
+- どのゲームの説明の文（各ゲームの `*-levels.js` の `hintText` など）にも、答えは絶対に書かない
+- 絵を描き直す・足すときは、共通の画材 `js/scenery.js` を使い、その絵のファイルの冒頭にある決まりを先に読む。飾りは、答え・目印・輪・道に見えない物だけを、遊ぶ所の外に置く
+- 画面いっぱいの動かない絵は1まいに描きため、画面の点と同じ細かさで写す（`js/scenery.js` の `sheet`・`stamp`）。ちがう細かさの絵を引きのばすと、とても重い
+- `Euclid.…` に出している絵や関数を消す前に、`js/` 全体を検索して、使う側を数える
+- 作品名は `js/work-name.js` から読み、直書きしない。改名のときに直すのは、ここと `index.html` の `<title>`
+- ゲームは、さいごの面のさいごの問題が解けた瞬間に `options.onClear(run.perfect())` を呼ぶ（保存は `js/main.js`）。ごほうびのしるしは、どのゲームも星（`js/star-run.js`。問題の数を変えたら `COUNTS` も直す）
+- ゲームを足すときの手順は `docs/PROJECT_SUMMARY.md` の Tech Stack（「ゲームを増やすときも同じ形にする」）
+- 「合わせ鏡と 三つ子の竜」では、投げる前に3切れをつないで見せない
+- エンディング: じいさん（石像）の名前や説明は、画面に出さない。`js/ending-data.js` の `FIRE` を変えるときは `BEAT` も見る（花火は曲の拍に合わせてある）。石像の顔と、「ちず」・音のボタンに飾りをかけない。さわった所の返事（`js/ending-tap.js`）は、数・高さ・光に上限をつける（子どもは連打する）
+
+## Reference Documentation
+
+### Project Information
+- **[docs/PROJECT_SUMMARY.md](./docs/PROJECT_SUMMARY.md)** — Project overview, purpose, and tech stack
+- **[docs/ユークリッド幾何ゲーム 引き継ぎ書 (1).md](<./docs/ユークリッド幾何ゲーム 引き継ぎ書 (1).md>)** — 企画段階の決定事項。各ゲームの仕様（遊び方・学びの芯・山場）の正本
+- **[docs/CODE_MAP.md](./docs/CODE_MAP.md)** — `js/` のファイルごとの役割
+- **[docs/GAME_PLANS.md](./docs/GAME_PLANS.md)** — 作る前に決めた企画（ボス3本の方針と、攻略の決まり）
+- **[docs/LEARNINGS.md](./docs/LEARNINGS.md)** — Project-specific lessons (failures, constraints, pitfalls)
+- **[docs/NEXT_STEPS.md](./docs/NEXT_STEPS.md)** — 次にやること、先送りしたこと
+
+### Knowledge Base
+- **[knowledge/meta/INDEX.md](./knowledge/meta/INDEX.md)** — Find documents by what you want to do
+
+### Kaizen-CLI Workflow
+- `/kaizen-suggest-next` — Get suggestions for next steps
+- `/kaizen-reflect-learning` — Record learnings to knowledge files
+- `/kaizen-update-docs` — Update project documents (including PROJECT_SUMMARY sync)

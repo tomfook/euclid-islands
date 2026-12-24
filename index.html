@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ユークリー島</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #2b8fcb;
+    overscroll-behavior: none;
+  }
+  #stage, #leaving {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* 消えていくタイトル画面。下の地図に重ねる（js/main.js） */
+  #leaving { position: fixed; top: 0; left: 0; }
+  #toMap {
+    position: fixed;
+    top: 6px;
+    left: 6px;
+    height: 36px;
+    padding: 0 14px 0 10px;
+    border: 2px solid #a9772f;
+    border-radius: 18px;
+    background: rgba(255, 246, 220, 0.92);
+    color: #5a3d1c;
+    font: 800 15px "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", system-ui, sans-serif;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* エンディングの音のボタン。絵の高さは36px、押せる広さは外へ8pxずつ広い */
+  #mute {
+    position: fixed;
+    top: 6px;
+    right: 6px;
+    width: 44px;
+    height: 36px;
+    padding: 0;
+    border: 2px solid #a9772f;
+    border-radius: 18px;
+    background: rgba(255, 246, 220, 0.92);
+    color: #5a3d1c;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #mute::after { content: ""; position: absolute; inset: -8px; }
+  #mute svg { display: block; width: 26px; height: 26px; margin: 3px auto; }
+  #mute .off, #mute[aria-pressed=true] .on { display: none; }
+  #mute[aria-pressed=true] .off { display: inline; }
+  #mute[aria-pressed=true] { border-color: #8a8a8a; background: rgba(226, 226, 226, 0.92); color: #6a6a6a; }
+  #mute[hidden], #toMap[hidden], #wipe[hidden], #ask[hidden] { display: none; }
+  /* 攻略の記録を消すボタンと、確かめる画面 */
+  #wipe {
+    position: fixed;
+    top: 6px;
+    right: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border: 2px solid #7fb2cc;
+    border-radius: 18px;
+    background: rgba(236, 247, 252, 0.9);
+    color: #2c566e;
+    font: 800 14px "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", system-ui, sans-serif;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (max-width: 600px) {
+    #wipe { top: 4px; right: 4px; height: 32px; padding: 0 10px; font-size: 12px; }
+  }
+  #ask {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 45, 70, 0.55);
+    color: #4a3115;
+    font-family: "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", system-ui, sans-serif;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #ask > div {
+    box-sizing: border-box;
+    width: min(420px, 88vw);
+    padding: 24px 20px 22px;
+    border: 4px solid #a9772f;
+    border-radius: 18px;
+    background: #fff6dc;
+    text-align: center;
+  }
+  #ask h2 { margin: 0 0 10px; font-size: min(24px, 6.2vw); line-height: 1.8; white-space: nowrap; }
+  #ask p { margin: 0 0 20px; font-size: min(17px, 4.3vw); line-height: 2; white-space: nowrap; }
+  #ask .buttons { display: flex; gap: 16px; }
+  #ask button {
+    flex: 1;
+    height: 54px;
+    border: 3px solid #1d6b94;
+    border-radius: 27px;
+    background: #2f8fc0;
+    color: #fff;
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 800;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #ask #askYes { border-color: #c2503f; background: #fff; color: #b03a2a; }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<!-- 地図へ戻るボタン。canvas に描かず、別の要素にする（理由は js/main.js） -->
+<button id="toMap" type="button" hidden>◀ ちず</button>
+<!-- エンディングの音を消す・出す。エンディングのあいだだけ出る -->
+<button id="mute" type="button" aria-label="おとを けす" aria-pressed="false" hidden>
+  <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 10h4l5.5-4.5v15L8 16H4z" fill="currentColor"/>
+    <path class="on" d="M17 9.5c1.6 1.8 1.6 5.2 0 7M20 6.5c3.2 3.4 3.2 9.6 0 13"/>
+    <path class="off" d="M17.5 10l5.5 6M23 10l-5.5 6" stroke="#c2412e"/>
+  </svg>
+</button>
+<!-- 攻略の記録を消す。地図で、攻略が1つでもあるときだけ出る -->
+<button id="wipe" type="button" hidden>きろくを けす</button>
+<div id="ask" role="dialog" aria-modal="true" aria-labelledby="askTitle" hidden>
+  <div>
+    <h2 id="askTitle"><ruby>記録<rt>きろく</rt></ruby>を ぜんぶ<ruby>消<rt>け</rt></ruby>す？</h2>
+    <p>はたと とびらの<ruby>光<rt>ひかり</rt></ruby>が なくなるよ。<br><ruby>元<rt>もと</rt></ruby>には もどせないよ。</p>
+    <div class="buttons">
+      <button id="askNo" type="button">やめる</button>
+      <button id="askYes" type="button"><ruby>消<rt>け</rt></ruby>す</button>
+    </div>
+  </div>
+</div>
+<!-- file:// で開いても動くよう、ES modules ではなく通常のスクリプトを順に読む -->
+<script src="js/work-name.js"></script>
+<script src="js/progress.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/scenery.js"></script>
+<script src="js/star-run.js"></script>
+<script src="js/face-banner.js"></script>
+<script src="js/hint-plate.js"></script>
+<script src="js/isle.js"></script>
+<script src="js/treasure-map-levels.js"></script>
+<script src="js/treasure-map.js"></script>
+<script src="js/treasure-dig-levels.js"></script>
+<script src="js/treasure-dig.js"></script>
+<script src="js/pizza-levels.js"></script>
+<script src="js/pizza.js"></script>
+<script src="js/triangle-levels.js"></script>
+<script src="js/triangle-beach.js"></script>
+<script src="js/triangle.js"></script>
+<script src="js/laser-levels.js"></script>
+<script src="js/laser-targets.js"></script>
+<script src="js/laser-cave.js"></script>
+<script src="js/laser-art.js"></script>
+<script src="js/laser.js"></script>
+<script src="js/tile-levels.js"></script>
+<script src="js/tile-art.js"></script>
+<script src="js/tile.js"></script>
+<script src="js/fold-levels.js"></script>
+<script src="js/fold-art.js"></script>
+<script src="js/fold.js"></script>
+<script src="js/water-levels.js"></script>
+<script src="js/water-art.js"></script>
+<script src="js/water.js"></script>
+<script src="js/shadow-levels.js"></script>
+<script src="js/shadow-night-levels.js"></script>
+<script src="js/shadow-art.js"></script>
+<script src="js/shadow.js"></script>
+<script src="js/shadow-night.js"></script>
+<script src="js/pythagoras-levels.js"></script>
+<script src="js/pythagoras-art.js"></script>
+<script src="js/pythagoras.js"></script>
+<script src="js/shoot-levels.js"></script>
+<script src="js/shoot-voyage-levels.js"></script>
+<script src="js/shoot-art.js"></script>
+<script src="js/shoot-rescue.js"></script>
+<script src="js/shoot-voyage.js"></script>
+<script src="js/shoot.js"></script>
+<script src="js/rail-levels.js"></script>
+<script src="js/rail-art.js"></script>
+<script src="js/rail.js"></script>
+<script src="js/island-map-data.js"></script>
+<script src="js/island-land-data.js"></script>
+<script src="js/island-land.js"></script>
+<script src="js/ending-data.js"></script>
+<script src="js/ending-art.js"></script>
+<script src="js/ending-scene.js"></script>
+<script src="js/ending-fx.js"></script>
+<script src="js/ending-score.js"></script>
+<script src="js/ending-sound.js"></script>
+<script src="js/ending-tap.js"></script>
+<script src="js/island-map.js"></script>
+<script src="js/title-screen-data.js"></script>
+<script src="js/title-screen-art.js"></script>
+<script src="js/title-screen.js"></script>
+<script src="js/ending.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

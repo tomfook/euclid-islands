@@ -1,0 +1,13 @@
+{
+  "name": "euclid-islands",
+  "private": true,
+  "license": "MIT",
+  "description": "ユークリー島 — 小学生向けユークリッド幾何ミニゲーム集",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:e2e": "node e2e/treasure-map.play.js mouse && node e2e/treasure-map.play.js touch && node e2e/treasure-map.play.js mouse 5 2 && node e2e/triangle.play.js mouse && node e2e/triangle.play.js touch && node e2e/laser.play.js mouse && node e2e/laser.play.js touch && node e2e/tile.play.js mouse && node e2e/tile.play.js touch && node e2e/fold.play.js mouse && node e2e/fold.play.js touch && node e2e/water.play.js mouse && node e2e/water.play.js touch && node e2e/shadow.play.js mouse && node e2e/shadow.play.js touch && node e2e/pizza.play.js mouse && node e2e/pizza.play.js touch && node e2e/pythagoras.play.js mouse && node e2e/pythagoras.play.js touch && node e2e/shoot.play.js mouse && node e2e/shoot.play.js touch && node e2e/rail.play.js mouse && node e2e/rail.play.js touch && node e2e/map.play.js mouse && node e2e/map.play.js touch && node e2e/ending.play.js mouse && node e2e/ending.play.js touch"
+  },
+  "devDependencies": {
+    "puppeteer-core": "24.43.1"
+  }
+}
