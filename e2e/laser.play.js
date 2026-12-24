@@ -70,23 +70,26 @@ run(async (browser) => {
     return st;
   };
   const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-  // つまみをつかんで、鏡の向きを to まで回す。each は途中の各点で呼ぶ
+  // つまみをつかんで、鏡の向きを to まで回す。each は途中の各点で呼ぶ。
+  // 鏡は、指がゆっくりだと指より少しだけ回るので、子どもと同じように、鏡の向きを見ながら、のこりの分だけ指を進める
   const turnTo = async (to, each) => {
     let st = await snap();
     const c = st.mirror, r = st.radius;
-    const from = st.theta;
-    const delta = wrap(to - from);
-    const n = Math.max(6, Math.ceil(Math.abs(delta) / 0.08));
+    let a = st.theta;
     await down(st.knob.x, st.knob.y);
-    for (let i = 1; i <= n; i++) {
-      const a = from + (delta * i) / n;
+    for (let i = 0; i < 400; i++) {
+      const left = wrap(to - st.theta);
+      if (Math.abs(left) < 0.001) break; // どまんなかの幅（片がわ約0.013）より、ずっと小さく合わせる
+      a += Math.sign(left) * Math.min(0.12, Math.max(Math.abs(left) * 0.8, 0.002));
       await move(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r);
-      await sleep(12);
-      if (each) await each(i, n);
+      await sleep(20);
+      if (each) await each();
+      st = await snap();
     }
-    st = await until((s) => Math.abs(wrap(s.theta - to)) < 0.01);
     await up();
     await sleep(60);
+    st = await snap();
+    if (Math.abs(wrap(st.theta - to)) >= 0.003) throw new Error(`ASSERT: 鏡が、ねらいの向きにならない（のこり ${wrap(to - st.theta)}）`);
     return st;
   };
 
@@ -166,6 +169,22 @@ run(async (browser) => {
     st = await until((s) => s.demo === 'turn', 7000);
     assert(st.demo === 'turn', '何もしないでいると、鏡を回すおてほんが出る');
     await shot('f1-demo');
+    // つまみを、1ピクセルずつゆっくり12ピクセル動かす。鏡は、とばずに、指よりずっと細かく回る
+    {
+      const c = st.mirror, r = st.radius, a0 = st.theta;
+      const seen = [a0];
+      await down(st.knob.x, st.knob.y);
+      for (let i = 1; i <= 12; i++) {
+        await move(c.x + Math.cos(a0 + i / r) * r, c.y + Math.sin(a0 + i / r) * r);
+        await sleep(40);
+        seen.push((await snap()).theta);
+      }
+      await up(); await sleep(60);
+      st = await snap();
+      const jump = Math.max(...seen.slice(1).map((v, i) => Math.abs(wrap(v - seen[i]))));
+      const all = wrap(st.theta - a0), whole = 12 / r;
+      assert(all > 0.05 * whole && all < 0.35 * whole && jump < 0.6 / r, `つまみをゆっくり動かすと、鏡は指の${Math.round((all / whole) * 100)}%だけ回り、とばない`);
+    }
     for (let i = 0; i < 3; i++) {
       st = await until((s) => s.ti === i && !s.busy, 3000);
       let allEqual = true;
