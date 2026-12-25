@@ -72,6 +72,9 @@
   const SHAKE = 0.7; // 面2: しきつめられない並べ方で、石がふるえる時間
   const DEMO = 1.9; // おてほんの手が1回動く時間
   const SPREAD_VIEW = 6.5; // 面2: 広がるとき、くいからこの長さまでが見える大きさに、画面が引く（辺の長さ 1）
+  // スマホの横向きの置き方。left は左わき（面1はボタン、面2は見つけたもようの枠）、pick・free は右わき（宝石箱）の幅。
+  // pillars は、床の両はしの柱のぶん。foot は、床の下のふち
+  const SIDE = { left: 112, pick: 116, free: 184, pillars: 80, foot: 12, top: 82, r: 32 };
   const IDLE_BEFORE_DEMO = 5; // 何もしない時間がこれだけ続くと、おてほんの手を出す（秒）
 
   // 前の回に出した、面1の問題（同じ問題を続けて出さない。地図へもどって入り直しても覚えている）
@@ -124,7 +127,7 @@
     options = options || {};
     const random = options.random || Math.random;
     const ctx = canvas.getContext('2d');
-    const view = { w: 1, h: 1, dpr: 1, scale: 1, cx: 0, cy: 0, top: 0, band: 0, trayH: 0, boardR: 1 };
+    const view = { w: 1, h: 1, dpr: 1, scale: 1, cx: 0, cy: 0, left: 0, right: 0, top: 0, band: 0, trayH: 0, boardR: 1 };
     const state = { title: true, titleAt: 0 };
     let now = 0;
     let activePointer = null;
@@ -191,6 +194,9 @@
 
     // ---- 置き場所 ----
 
+    // スマホの横向き。高さが足りないので、宝石箱・ボタン・もようの枠を、下と上ではなく左右のわきに置き、床を高くする（作者の判断、2026-12-26）
+    function sideways() { return !state.title && view.w > view.h && view.h < 500 && view.w >= 480; }
+
     function layout() {
       const rect = canvas.getBoundingClientRect();
       view.w = Math.max(1, rect.width);
@@ -198,19 +204,34 @@
       view.dpr = root.devicePixelRatio || 1;
       canvas.width = Math.round(view.w * view.dpr);
       canvas.height = Math.round(view.h * view.dpr);
-      view.top = 78;
-      if (state.mode === 'free') {
-        const g = gallery();
-        view.top = g[g.length - 1].y + g[0].size / 2 + 6;
+      if (sideways()) {
+        view.left = SIDE.left;
+        view.right = SIDE[state.mode];
+        view.top = SIDE.top;
+        view.band = SIDE.foot;
+        view.trayH = 0;
+      } else {
+        view.left = view.right = 0;
+        view.top = 78;
+        if (state.mode === 'free') {
+          const g = gallery();
+          view.top = g[g.length - 1].y + g[0].size / 2 + 6;
+        }
+        view.band = geo.clamp(view.h * 0.16, 100, 150);
+        view.trayH = geo.clamp(view.h * 0.12, 84, 118);
       }
-      view.band = geo.clamp(view.h * 0.16, 100, 150);
-      view.trayH = geo.clamp(view.h * 0.12, 84, 118);
       if (!state.round) return;
       zoom();
     }
 
     // 面2: 見つけた並べ方の絵が入る枠の場所（ways と同じ順）
     function gallery() {
+      if (sideways()) { // 左わきに、2列で5段
+        const pitch = Math.min(52, (view.h - SIDE.top - SIDE.foot - 14) / 5), mid = (SIDE.top + view.h - SIDE.foot) / 2;
+        return ways.map(function (w, i) {
+          return { x: SIDE.left / 2 - 1 + (i % 2 ? 25 : -25), y: mid + (Math.floor(i / 2) - 2) * pitch, size: Math.min(45, pitch - 5) };
+        });
+      }
       // 横長なら1段、縦長なら2段にして大きく出す
       const per = view.w > view.h ? ways.length : Math.ceil(ways.length / 2);
       const size = Math.min(view.w > view.h ? 52 : 76, (view.w - 30) / per - 5);
@@ -228,7 +249,7 @@
       if (state.fl && state.fl.cells) far += (SPREAD_VIEW - far) * easeInOut((now - state.spreadAt) / ZOOM);
       view.boardR = far + 0.3;
       view.scale = scaleFor(view.boardR);
-      view.cx = view.w / 2;
+      view.cx = (view.left + view.w - view.right) / 2;
       view.cy = view.top + boardH() / 2;
     }
 
@@ -237,17 +258,26 @@
 
     // くいから boardR までが、石を置く場所におさまる大きさ（1辺の長さのピクセル）
     function scaleFor(boardR) {
-      return Math.max(1, Math.min((view.w - 24) / (2 * boardR), boardH() / (2 * boardR), 120)); // ごく小さい画面でも、負にしない
+      return Math.max(1, Math.min((view.w - view.left - view.right - (sideways() ? SIDE.pillars : 24)) / (2 * boardR), boardH() / (2 * boardR), 120)); // ごく小さい画面でも、負にしない
     }
 
     // 面2: 画面が引き終わったとき、床のかどまで石が届く広さ（下のはしは、石を置く場所より 8 だけ下）
-    function floorFar() { return levels.floorFar(view.w / 2, boardH() / 2 + 8, scaleFor(SPREAD_VIEW + 0.3)); }
+    function floorFar() { return levels.floorFar((view.w - view.left - view.right) / 2, boardH() / 2 + 8, scaleFor(SPREAD_VIEW + 0.3)); }
 
     function toScreen(p) { return { x: view.cx + p.x * view.scale, y: view.cy + p.y * view.scale }; }
 
     // 盆の石の場所（画面）
     function traySlots() {
       const tray = state.round.tray;
+      if (sideways()) { // 右わきに、3つなら縦1列、4つなら2列で2段（下に「もどす」が入る）
+        const x = view.w - view.right / 2 + 2, y0 = view.top + 10;
+        if (tray.length < 4) {
+          const high = view.h - SIDE.foot - y0 - 6, z = Math.min(84, high / tray.length - 9);
+          return tray.map(function (n, i) { return { n: n, x: x, y: y0 + high / 2 + (i - (tray.length - 1) / 2) * (z + 9), size: z, r: z * 0.29 }; });
+        }
+        const z = Math.min(74, (undoButton().y - SIDE.r - 8 - y0 - 15) / 2);
+        return tray.map(function (n, i) { return { n: n, x: x + (i % 2 ? 0.5 : -0.5) * (z + 8), y: y0 + 8 + z + (i > 1 ? 0.5 : -0.5) * (z + 9), size: z, r: z * 0.29 }; });
+      }
       const size = Math.min(view.trayH - 10, (view.w - 24) / tray.length - 10, 108);
       const pitch = size + Math.min(26, (view.w - 24 - size * tray.length) / Math.max(1, tray.length));
       const y = view.h - view.band - view.trayH / 2;
@@ -256,8 +286,12 @@
       });
     }
 
-    // 下の2つのボタンの場所（左が「もどす」、右が「こたえ」）
+    // 下の2つのボタンの場所（左が「もどす」、右が「こたえ」）。スマホの横向きでは、面1は左わきの上下、面2は宝石箱の下に1つ
     function sideButton(side) {
+      if (sideways()) {
+        if (state.mode === 'free') return { x: view.w - view.right / 2, y: view.h - SIDE.foot - 42, r: SIDE.r };
+        return { x: view.left / 2 - 2, y: view.top + (view.h - SIDE.foot - view.top) * (side < 0 ? 0.28 : 0.74), r: SIDE.r };
+      }
       const r = geo.clamp(view.band * 0.3, 32, 46);
       return { x: view.w / 2 + side * Math.min(view.w * 0.22, r * 3.4), y: view.h - view.band / 2 - 8, r: r * 0.86 };
     }
@@ -267,6 +301,7 @@
     function revealButton() { return sideButton(1); }
 
     function nextButton() {
+      if (sideways()) { const b = sideButton(1); return { x: b.x, y: b.y, r: 36 }; }
       return { x: view.w / 2, y: view.h - view.band / 2 - 4, r: geo.clamp(view.band * 0.3, 32, 46) };
     }
 
@@ -286,6 +321,9 @@
     // 盆のいちばん上（これより上が広場。石を放すと置かれる）
     function trayTop() { return view.h - view.band - view.trayH; }
 
+    // 指が、宝石箱の外（広場）にあるか。ここで石を放すと置かれる
+    function onFloor(p) { return sideways() ? p.x < view.w - view.right : p.y < trayTop(); }
+
     // 石 n が次に置かれる場所の、まんなか（画面）
     function nextSlot(n) { return toScreen(levels.center(n, startAngle(tiles().length), 1)); }
 
@@ -294,7 +332,7 @@
       const slot = nextSlot(d.n);
       const k0 = iconRatio(d.n);
       // 面1では吸いつかない（放す前に、はまるかどうかを見せない）
-      const snapped = state.mode !== 'pick' && d.moved && d.pos.y < trayTop() && geo.dist(d.pos, slot) < Math.max(view.scale * 0.7, 44);
+      const snapped = state.mode !== 'pick' && d.moved && onFloor(d.pos) && geo.dist(d.pos, slot) < Math.max(view.scale * 0.7, 44);
       if (snapped) return { c: slot, k: 1, snapped: true };
       return { c: d.pos, k: k0 + (1 - k0) * geo.clamp(geo.dist(d.pos, d.start) / 70, 0, 1), snapped: false };
     }
@@ -504,7 +542,7 @@
           state.demoUntil = now + 3.2;
           state.demoAt = now;
           state.demoN = drag.n; // おてほんは、タップした石で見せる
-        } else if (canPlace() && sp.y < trayTop()) {
+        } else if (canPlace() && onFloor(sp)) {
           const pose = dragPose(drag);
           place(drag.n, pose.c, pose.k, state.mode === 'pick');
         }
@@ -559,12 +597,12 @@
     function hallView() {
       const slots = traySlots(), last = slots[slots.length - 1];
       const half = Math.max(last.x + last.size / 2 - view.w / 2, undoButton().r + view.w / 2 - undoButton().x);
-      return { w: view.w, h: view.h, top: view.top, step: Math.max(view.top + 1, trayTop()), foot: view.h - view.band + 2, half: half };
+      return { w: view.w, h: view.h, left: view.left, right: view.right, top: view.top, step: Math.max(view.top + 1, trayTop()), foot: view.h - view.band + 2, half: half };
     }
 
     function drawBackground() {
       const V = hallView();
-      art.stamp(ctx, sheet('back', [V.w, V.h, V.top, V.half, view.dpr].join(), function () { return art.sheet(V.w, V.h, view.dpr, function (c) { pics.hall(c, V, view.dpr); }); }), 0, 0, view.dpr);
+      art.stamp(ctx, sheet('back', [V.w, V.h, V.left, V.right, V.top, V.half, view.dpr].join(), function () { return art.sheet(V.w, V.h, view.dpr, function (c) { pics.hall(c, V, view.dpr); }); }), 0, 0, view.dpr);
     }
 
     // 両わきのたいまつの火。もようが広がるときは、宝石の上へ、柱をかさねる
@@ -572,7 +610,7 @@
       const V = hallView();
       [-1, 1].forEach(function (d) {
         if (state.fl && state.fl.cells) {
-          const p = sheet('pillar' + d, [V.w, V.h, V.top, view.dpr].join(), function () { return pics.pillarSheet(V, d, view.dpr); });
+          const p = sheet('pillar' + d, [V.w, V.h, V.left, V.right, V.top, view.dpr].join(), function () { return pics.pillarSheet(V, d, view.dpr); });
           art.stamp(ctx, p.img, p.x, p.y, view.dpr);
         }
         const f = pics.sidePillar(V, d).fire;
@@ -677,7 +715,7 @@
       const shown = function (i) { return i < fl.cells.length && fl.cells[i].d <= far && grown(fl.cells[i]) > 0; };
       ctx.save();
       ctx.beginPath();
-      ctx.rect(0, view.top, view.w, view.h - view.top - view.band - view.trayH);
+      ctx.rect(view.left, view.top, view.w - view.left - view.right, view.h - view.top - view.band - view.trayH);
       ctx.clip();
       if (keep) {
         while (shown(floor.count) && grown(fl.cells[floor.count]) >= 1) {
@@ -835,8 +873,8 @@
       const slots = traySlots();
       const active = canPlace();
       // 宝石箱。中の宝石だけを毎コマ描く
-      const top = trayTop() - 6, high = view.trayH + 16;
-      art.stamp(ctx, sheet('box', [view.w, view.h, view.dpr, slots.map(function (s) { return s.n; })].join(), function () {
+      const top = sideways() ? 0 : trayTop() - 6, high = sideways() ? view.h : view.trayH + 16;
+      art.stamp(ctx, sheet('box', [view.w, view.h, view.dpr, slots[0].size, slots.map(function (s) { return s.n; })].join(), function () {
         return art.sheet(view.w, high, view.dpr, function (c) { c.translate(0, -top); pics.jewelBox(c, slots, slots.map(function (s) { return Euclid.lang.say(levels.NAME[s.n]); })); });
       }), 0, top, view.dpr);
       slots.forEach(function (s, i) {
@@ -907,7 +945,8 @@
       const res = state.result;
       // 面1: かさなり・もどす・こたえが一度もなくうめたら、まんなかに星
       if (state.mode === 'pick' && res && res.correct && !nextReady()) {
-        const pb = { x: view.w / 2, y: view.h - view.band / 2 - 8, r: undoButton().r * 0.8 };
+        const nb = nextButton();
+        const pb = sideways() ? { x: nb.x, y: nb.y, r: 30 } : { x: view.w / 2, y: view.h - view.band / 2 - 8, r: undoButton().r * 0.8 };
         ctx.save();
         ctx.translate(pb.x, pb.y);
         const k = easeOutBack((now - res.at) / 0.5);
@@ -1075,6 +1114,7 @@
         toScreen: toScreen,
         traySlots: traySlots,
         trayTop: trayTop,
+        sideways: sideways,
         dragPose: function () { return state.drag ? dragPose(state.drag) : null; },
         nextSlot: nextSlot,
         undoButton: undoButton,
