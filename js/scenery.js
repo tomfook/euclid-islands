@@ -43,6 +43,8 @@
     paint(g);
     return c;
   }
+  // もう使わない canvas のメモリを、すぐ手ばなす（参照を捨てるだけでは、ブラウザが片づけるまで残ることがある）
+  function free(c) { if (c && c.getContext) c.width = c.height = 0; }
   // 描きためた絵を写す（画面の点と、ずれない大きさで）
   function stamp(ctx, img, x, y, dpr) { ctx.drawImage(img, x, y, img.width / dpr, img.height / dpr); }
 
@@ -462,7 +464,7 @@
   }
 
   return {
-    rng: rng, sheet: sheet, stamp: stamp, lin: lin, rad: rad, disc: disc, oval: oval, cloud: cloud, frond: frond, palm: palm, roundTree: roundTree, pointTree: pointTree,
+    rng: rng, sheet: sheet, free: free, stamp: stamp, lin: lin, rad: rad, disc: disc, oval: oval, cloud: cloud, frond: frond, palm: palm, roundTree: roundTree, pointTree: pointTree,
     rock: rock, tuft: tuft, flower: flower, hibiscus: hibiscus, shell: shell, starfish: starfish, cornerFronds: cornerFronds,
     wood: wood, button: button, pill: pill, playButton: playButton, letter: letter, titleRows: titleRows, serif: serif, glints: glints,
     star: star, noStar: noStar, starTray: starTray, starTotal: starTotal, starTotalUnder: starTotalUnder,
