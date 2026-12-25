@@ -154,7 +154,7 @@ run(async (browser) => {
         // 線の上の数か所で読み、いちばんはっきりした所を使う（まんなかには友だちがいて、振る手が線をかくすことがある）。形のふちと、たての線の上は、よける
         const found = [0.9, 0.75, 0.65, 0.55, 0.4, 0.3].filter((v) => {
           const n = (g.l.b / 2 - half * v) / g.cell;
-          return Math.abs(n - Math.round(n)) > 0.12 && (1 - v) * half * u > 5;
+          return Math.abs(n - Math.round(n)) > 0.12 && (1 - v) * half * u > 3;
         }).map((v) => {
           const x = g.x - half * v * u;
           let dark = Infinity;
@@ -168,11 +168,13 @@ run(async (browser) => {
     if (all.includes(null)) throw new Error(`ASSERT: ますの線を読む点が無い（${all}）`);
     return all;
   };
-  // 面3の ますの、たての線が見えているか。形の段ごとに、左から1本めの線と、その左右の明るさの差（線が明るいとプラス）。2ますより せまい段は null
+  // 面3の ますの、たての線が見えているか。形の段ごとに、たての線と、その左右の明るさの差（線が明るいとプラス）の、まんなかの値。2ますより せまい段は null
+  //   1本めの線だけを読むと、画面が小さいとき、形のふちや角の扇に当たる（スマホの横向き。2026-12-25）ので、どの線も読む
   //   what: 'pieces'（板の1まいずつ）/ 'stack'（積んだ形）/ 'hole'（石）/ 'big'（積んだ形が、かべで大きくなったもの）。by は、ますの大きさが、板の ますの何ばいか
   const lines = (what, by = 1) => page.evaluate((what, by) => {
-    const d = Euclid.current.debug.night(), s = d.state, u = d.view.s, dpr = d.view.dpr, c = document.querySelector('canvas').getContext('2d');
-    const light = (x, y) => { const p = c.getImageData(Math.round(x * dpr), Math.round(y * dpr), 1, 1).data; return p[0] + p[1] + p[2]; };
+    const d = Euclid.current.debug.night(), s = d.state, u = d.view.s, dpr = d.view.dpr, canvas = document.querySelector('canvas');
+    const { data, width } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height); // 読む点が多いので、1回で写す
+    const light = (x, y) => { const k = (Math.round(y * dpr) * width + Math.round(x * dpr)) * 4; return data[k] + data[k + 1] + data[k + 2]; };
     const size = Euclid.shadowNightLevels.BUILD_CELL * by;
     const pile = (foot, list) => { let y = 0; return list.map((l) => { const at = { x: foot.x, y: foot.y - y * u, l }; y += l.h; return at; }); };
     const all = what === 'pieces' ? s.q.pieces.map((l, i) => ({ x: s.pos[i].x, y: s.pos[i].y, l }))
@@ -184,16 +186,24 @@ run(async (browser) => {
       const v = (foot.y - py) / u;
       return (what === 'hole' || what === 'big') && v > -1 && v < Euclid.shadowNightLevels.heightOf(own) + 1 && Math.abs(px - foot.x) < (Euclid.shadowNightLevels.widthAt(own, Math.max(0, v - 1)) / 2 + 1) * u;
     };
+    // さいごの問題は、当たったあと、上の角と地面の角に扇が出る。扇の上は読まない（扇の半径は js/shadow-night.js の TIP と BASE）
+    const fans = [];
+    if (s.q.free && (what === 'stack' || what === 'big')) {
+      const low = all[0], high = all[all.length - 1];
+      fans.push({ x: high.x, y: high.y - high.l.h * u, r: 6 }, { x: low.x - (low.l.b / 2) * u, y: low.y, r: 3 }, { x: low.x + (low.l.b / 2) * u, y: low.y, r: 3 });
+    }
+    const onFan = (px, py) => fans.some((f) => Math.hypot(px - f.x, py - f.y) < f.r * u + 7);
     return all.map(({ x, y, l }) => {
-      if (Math.round(l.b / size) < 2) return null;
-      const dx = -l.b / 2 + size;
+      const n = Math.round(l.b / size);
+      if (n < 2) return null;
       const found = [];
-      for (let v = 0.04; v < 0.97; v += 0.04) {
+      for (let i = 1; i < n; i++) for (let v = 0.04; v < 0.97; v += 0.04) {
+        const dx = -l.b / 2 + i * size;
         const h = l.h * v, half = (l.b + (l.t - l.b) * v) / 2;
         const off = Math.abs(h / size - Math.round(h / size)) * size * u; // よこの線からの遠さ
         if ((half - Math.abs(dx)) * u < 7 || off < 3) continue;
         const px = x + dx * u, py = y - h * u;
-        if (hidden(px, py)) continue;
+        if (hidden(px, py) || onFan(px, py)) continue;
         const side = (light(px - 5, py) + light(px + 5, py)) / 2;
         found.push([-1, 0, 1].map((j) => light(px + j, py) - side).sort((a, b) => Math.abs(b) - Math.abs(a))[0]);
       }
