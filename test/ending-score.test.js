@@ -60,11 +60,12 @@ test('帆が上がるほど、音が高くなる', () => {
   assert.equal(S.rung(1), S.LADDER.length - 1);
 });
 
-test('金の船出は、いつもの曲に音を足すだけ。花火の音は11発のままで、夜明けのくり返しは変わらない', () => {
+test('金の船出は、いつもの曲に音を足すだけ（さいごの字の音だけは、字に合わせて変わる）。花火の音は11発のままで、夜明けのくり返しは変わらない', () => {
   const key = (e) => [e.t.toFixed(6), e.v, e.n, e.d.toFixed(6), e.g].join(' ');
   for (const name of Object.keys(sheet)) {
     const rest = gilded[name].map(key);
-    for (const k of sheet[name].map(key)) { const i = rest.indexOf(k); assert.ok(i >= 0, `${name}: ${k} が無い`); rest.splice(i, 1); }
+    const spelled = (e) => name === 'dawn' && (e.v === 'bell' || e.v === 'marimba'); // さいごの字の音（ending-tap.test.js で見る）
+    for (const k of sheet[name].filter((e) => !spelled(e)).map(key)) { const i = rest.indexOf(k); assert.ok(i >= 0, `${name}: ${k} が無い`); rest.splice(i, 1); }
     assert.equal(rest.length > 0, name !== 'port', name);
     for (const k of rest) assert.doesNotMatch(k, / (boom|boomBig|whistle) /, `${name}: 花火の音がふえた`);
     for (const e of gilded[name]) if (e.n !== null && rest.includes(key(e))) assert.ok([0, 2, 4, 5, 7, 9, 11].includes(e.n % 12), `${name}: ハ長調の外の音 ${e.n}`);

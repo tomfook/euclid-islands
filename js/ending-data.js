@@ -184,9 +184,11 @@
     return { x: mix(-s * 1.5, w * 0.28, 1 - Math.pow(1 - clamp01(t / 4), 2)), y: h * 0.85, s: s };
   }
 
-  // さいごの字の場所（空白をのぞく6文字）。c: 字、x, y: まんなか、F: 字の大きさ。描くのも、さわった字を見つけるのも、これを使う
-  function letters(w, h) {
-    const F = Math.min(h * 0.125, w * 0.135), text = 'また あそぼう'.split(''), step = function (c) { return c === ' ' ? 0.45 : 1; }, out = [];
+  // さいごの字。gold: 金の船出のとき
+  const WORDS = { usual: 'また あそぼう', gold: 'ありがとう' };
+  // さいごの字の場所（空白はのぞく）。gold: 金の船出か。c: 字、x, y: まんなか、F: 字の大きさ。描くのも、さわった字を見つけるのも、これを使う
+  function letters(w, h, gold) {
+    const F = Math.min(h * 0.125, w * 0.135), text = WORDS[gold ? 'gold' : 'usual'].split(''), step = function (c) { return c === ' ' ? 0.45 : 1; }, out = [];
     let x = w * 0.5 - (text.reduce(function (a, c) { return a + step(c); }, 0) * F) / 2;
     text.forEach(function (c) {
       if (c !== ' ') out.push({ c: c, x: x + F / 2, y: h * 0.18, F: F });
