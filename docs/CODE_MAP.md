@@ -4,7 +4,7 @@
 
 - 絵のファイルの多くは、冒頭のコメントに「誤った理解を招かないための決まり」がある。絵を直す前に読む
 - ほかの画面でも使う絵があるので、消す前に `js/` 全体を検索する
-- 毎回守る規則は `CLAUDE.md`、決めたことと理由は `PROJECT_SUMMARY.md` にある
+- 毎回守る規則は `CLAUDE.md`、決めたことと理由は `PROJECT_SUMMARY.md`（全体）と `docs/games/`（ゲームごと）にある
 
 ## 共通
 
@@ -22,7 +22,7 @@
 
 - `js/title-screen-data.js` / `js/title-screen.js` — 「タイトル画面」（3つの島と船）の置き場所・時間と本体。ページを開いたときだけ出る
 - `js/title-screen-art.js` — タイトル画面の島と船の絵。島はエンディングでも、船は「宝の地図」と「カニのなわばり」でも使う
-- `js/island-map-data.js` / `js/island-map.js` — 「島の地図」の並び・置き場所と本体。ゲームを足すときは、並びの `built` を true にして、`js/main.js` の `GAMES` に足し、`js/island-map.js` の `drawIcon` に絵を足す（ボスは `drawBossScene` に、開いたとびらの中の景色を足す。足し忘れは `test/island-map-icons.test.js` が落ちて知らせる）。とびらの決まりは `docs/PROJECT_SUMMARY.md` の「島の地図」。ほかに、`index.html` の `<script>` と `package.json` の `test:e2e` にも足す
+- `js/island-map-data.js` / `js/island-map.js` — 「島の地図」の並び・置き場所と本体。ゲームを足すときは、並びの `built` を true にして、`js/main.js` の `GAMES` に足し、`js/island-map.js` の `drawIcon` に絵を足す（ボスは `drawBossScene` に、開いたとびらの中の景色を足す。足し忘れは `test/island-map-icons.test.js` が落ちて知らせる）。とびらの決まりは `docs/games/common.md` の「島の地図」。ほかに、`index.html` の `<script>` と `package.json` の `test:e2e` にも足す
 - `js/island-land-data.js` / `js/island-land.js` — 「島の地図」の島の形・木や山の置き場所と、海と島の絵
 - `js/ending-data.js` / `js/ending.js` — エンディング「はたの船出」の置き場所・時間・花火の形と、本体
 - `js/ending-art.js` / `js/ending-scene.js` — エンディングの絵。前が船・灯台・石像のじいさん（船は島の地図でも使う）、後が空・海・陸・見送る島の景色と、その描きため

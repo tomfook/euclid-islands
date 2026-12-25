@@ -42,7 +42,7 @@
   const OTHER_ROAD = 1.4; // 小船は、ほかの道からこれよりはなす（歩）。shoot-rescue.js の HOLD より大きくする（近いと、ともしたまま向かった船が、道にすいついて着けない）
   const MIN_FAN = 0.17, MAX_FAN = 2.9;
 
-  // 灯台の置き方（計算で確かめた。docs/PROJECT_SUMMARY.md の「ふたつの灯台」の表）。right: 扇が直角（中心が2つの灯台のまんなか）
+  // 灯台の置き方（計算で確かめた。docs/games/shoot.md の表）。right: 扇が直角（中心が2つの灯台のまんなか）
   const CONFIGS = [
     { h: 4, c: 3 }, // 約53度
     { h: 5, c: 0 }, // 90度

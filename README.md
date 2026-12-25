@@ -38,7 +38,7 @@ Issue も Pull Request も歓迎です。大きな変更や見た目の変更は
 PR を出す前に `npm test` を流し、変えたゲームの通しプレイも確かめてください。main に入った変更は、単体テストが通ると自動で公開されます。
 
 - ファイルごとの役割: [docs/CODE_MAP.md](docs/CODE_MAP.md)
-- 決めたことと、その理由: [docs/PROJECT_SUMMARY.md](docs/PROJECT_SUMMARY.md)
+- 決めたことと、その理由: [docs/PROJECT_SUMMARY.md](docs/PROJECT_SUMMARY.md)（全体）、[docs/games/](docs/games/)（ゲームごと）
 
 `CLAUDE.md` と `docs/` には、作者の開発用のメモも入っています。`knowledge/` と `kaizen-` で始まるものは作者の手元にだけあり、このリポジトリには入っていません。
 
