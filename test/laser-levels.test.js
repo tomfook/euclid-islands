@@ -24,7 +24,7 @@ test('はね返った光は、入る角と出る角がいつも等しい（鏡�
   for (const { lv } of builds) {
     for (let k = 0; k < 720; k++) {
       const tr = L.trace(lv, (k / 720) * Math.PI * 2, null);
-      if (!tr.bounce) continue;
+      if (!tr.bounce) continue; // 光と鏡が平行のとき
       assert.ok(Math.abs(tr.bounce.alphaIn - tr.bounce.alphaOut) < 1e-9);
       // 光は鏡の支点に当たる
       assert.ok(geo.dist(tr.bounce.at, lv.mirror) < 1e-9);
@@ -32,7 +32,7 @@ test('はね返った光は、入る角と出る角がいつも等しい（鏡�
   }
 });
 
-test('鏡の裏に当たった光は、そこで止まる', () => {
+test('鏡の裏に当たった光も、表と同じようにはね返る', () => {
   for (const { lv } of builds) {
     const d = L.laserDir(lv);
     // 表の向きが光と同じ向き（裏がレーザーを向く）
@@ -40,8 +40,14 @@ test('鏡の裏に当たった光は、そこで止まる', () => {
     const n = L.mirrorNormal(theta);
     assert.ok(d.x * n.x + d.y * n.y > 0);
     const tr = L.trace(lv, theta, null);
-    assert.equal(tr.stop, 'back');
-    assert.equal(tr.bounce, null);
+    assert.ok(tr.bounce);
+    assert.ok(Math.abs(tr.bounce.alphaIn - tr.bounce.alphaOut) < 1e-9);
+    // 鏡を半回転させて表で受けたときと、同じ道すじになる
+    const front = L.trace(lv, theta + Math.PI, null);
+    assert.equal(tr.stop, front.stop);
+    assert.ok(geo.dist(tr.end, front.end) < 1e-9);
+    // 裏で受けても、的に当たる
+    for (const t of lv.targets) assert.ok(L.trace(lv, L.aim(lv, t) + Math.PI, t).hit);
   }
 });
 

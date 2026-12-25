@@ -1,7 +1,7 @@
 // 「ひかりの洞窟」の道具（ランタン・鏡・つまみ）と、題名の画面の洞窟の絵。
 //
 // 誤った理解を招かないための決まり（くずさないこと）:
-//   - 鏡の絵の表は、光がはね返る線（局所の y = 0）の上にかく。裏は、木のわくで、光を返さないことが分かる絵にする
+//   - 鏡は、光がはね返る線（局所の y = 0）をまんなかに、両面とも同じ銀色のガラスでかく。どちらの面も光を返すので、表と裏を描き分けない
 //   - 大きさは、判定（laser-levels.js の MIRROR_HALF・LASER_R）と合わせる
 (function (root) {
   'use strict';
@@ -51,25 +51,16 @@
     box(ctx, -s * 0.47, -s * 0.38, s * 0.78, s * 0.05, s * 0.025); ctx.fill();
   }
 
-  // 鏡。原点が支点、x が鏡の面の向き、+y が表。L: 長さの半分
+  // 鏡。原点が支点、x が鏡の面の向き。L: 長さの半分
   function mirror(ctx, L, s) {
-    const f = Math.max(s * 0.12, 4), t = Math.max(s * 0.24, 6.5), e = f * 0.5; // 表の太さ・わくの太さ・はしの丸み
-    // 裏（光を返さない）: 木のわくと、斜めのみぞ
-    box(ctx, -L - e, -t, (L + e) * 2, t, t * 0.35);
-    ctx.fillStyle = art.lin(ctx, 0, -t, 0, 0, ['#5a3a1e', '#8c5f36', '#6b4526']);
-    ctx.fill();
-    ctx.strokeStyle = '#2c1a0c'; ctx.lineWidth = Math.max(1.2, s * 0.035); ctx.stroke();
-    ctx.save();
-    ctx.clip();
-    ctx.strokeStyle = 'rgba(30, 16, 6, 0.55)'; ctx.lineWidth = Math.max(1.2, s * 0.03);
-    for (let i = -7; i <= 7; i++) { const x = (i / 7.5) * L; ctx.beginPath(); ctx.moveTo(x - t * 0.45, -t); ctx.lineTo(x + t * 0.35, 0); ctx.stroke(); }
-    ctx.restore();
-    // 表（光を返す）: 銀色のガラス
+    const f = Math.max(s * 0.2, 6.5), e = f * 0.5; // 厚み・はしの丸み
+    // 両面とも銀色のガラス。まんなかの青いすじが、2まいの合わせ目
     box(ctx, -L - e, -f / 2, (L + e) * 2, f, f / 2);
-    ctx.fillStyle = art.lin(ctx, 0, -f / 2, 0, f / 2, ['#8fb0de', '#cfe2ff', '#ffffff']);
+    const g = ctx.createLinearGradient(0, -f / 2, 0, f / 2);
+    [[0, '#ffffff'], [0.32, '#cfe2ff'], [0.5, '#5f7fae'], [0.68, '#cfe2ff'], [1, '#ffffff']].forEach(function (q) { g.addColorStop(q[0], q[1]); });
+    ctx.fillStyle = g;
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    [[-0.78, 0.3], [-0.36, 0.1], [0.4, 0.42]].forEach(function (q) { box(ctx, q[0] * L, -f * 0.22, q[1] * L, f * 0.44, f * 0.22); ctx.fill(); });
+    ctx.strokeStyle = '#3b5078'; ctx.lineWidth = Math.max(1, s * 0.025); ctx.stroke();
     // 支点
     const r = Math.max(s * 0.1, 4);
     art.disc(ctx, 0, 0, r * 1.18, '#5a3c14');
