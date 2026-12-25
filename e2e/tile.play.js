@@ -67,7 +67,7 @@ run(async (browser) => {
       drag: s.drag ? { moved: s.drag.moved, snapped: d.dragPose().snapped } : null,
       result: s.result ? { closed: s.result.closed, correct: s.result.correct } : null,
       stars: s.stars.slice(), center: { x: d.view.cx, y: d.view.cy }, scale: d.view.scale, boardR: d.view.boardR,
-      view: { w: d.view.w, h: d.view.h, top: d.view.top, band: d.view.band, trayH: d.view.trayH }, cancels: window.__cancels,
+      side: d.sideways(), view: { left: d.view.left, right: d.view.right, w: d.view.w, h: d.view.h, top: d.view.top, band: d.view.band, trayH: d.view.trayH }, cancels: window.__cancels,
     };
   });
   const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
@@ -91,7 +91,7 @@ run(async (browser) => {
     const before = st;
     const s = slotOf(st, n);
     const slot = await page.evaluate((n) => Euclid.current.debug.nextSlot(n), n);
-    const far = { x: slot.x < st.view.w / 2 ? st.view.w - 50 : 50, y: st.view.top + 30 };
+    const far = { x: slot.x < (st.view.left + st.view.w - st.view.right) / 2 ? st.view.w - st.view.right - 50 : st.view.left + 50, y: st.view.top + 30 };
     const to = how === 'far' ? far : slot;
     await down(s.x, s.y);
     for (let i = 1; i <= 6; i++) { await move(s.x + (to.x - s.x) * i / 6, s.y + (to.y - s.y) * i / 6); await sleep(14); }
@@ -102,8 +102,8 @@ run(async (browser) => {
   // 面2: 広がったもようが、床の四角のはしまで届いているか（はしの点が、どれかの石の中にある）。ない点の数を返す
   const bareEdge = () => page.evaluate(() => {
     const d = Euclid.current.debug, v = d.view, cells = d.state.fl.cells;
-    const x1 = v.w, y0 = v.top, y1 = v.h - v.band - v.trayH, pts = [];
-    for (let k = 0; k <= 60; k++) pts.push([0, y0 + (y1 - y0) * k / 60], [x1, y0 + (y1 - y0) * k / 60], [x1 * k / 60, y0], [x1 * k / 60, y1]);
+    const x0 = v.left, x1 = v.w - v.right, y0 = v.top, y1 = v.h - v.band - v.trayH, pts = [];
+    for (let k = 0; k <= 60; k++) pts.push([x0, y0 + (y1 - y0) * k / 60], [x1, y0 + (y1 - y0) * k / 60], [x0 + (x1 - x0) * k / 60, y0], [x0 + (x1 - x0) * k / 60, y1]);
     const inside = (p, q) => {
       let s = 0;
       for (let i = 0; i < q.length; i++) {
@@ -197,8 +197,11 @@ run(async (browser) => {
       st = await until((s) => s.face === 0 && s.round === i && s.canPlace);
       const name = `面1 ${i + 1}問め [${st.start}]+[${st.tray}]`;
       assert(st.added.length === 0 && st.clean && st.sum < 360, `${name}: すきまが1つあり、石を運べる`);
+      // 置き場所どうしが重ならない（円として見る。盆の石は、箱の四角の半分の長さ）
+      const spots = st.slots.map((s) => ({ x: s.x, y: s.y, r: s.size / 2 })).concat([st.undo, st.reveal]);
+      assert(spots.every((a, k) => a.x - a.r >= 0 && a.x + a.r <= st.view.w && a.y + a.r <= st.view.h && spots.every((b, j) => j <= k || Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r)), `${name}: 盆の石とボタンは、画面の中で、重ならない`);
       assert(st.slots.every((s) => s.size >= 60), `${name}: 盆の石は指で押せる大きさ`);
-      assert(st.scale * st.boardR * 2 <= Math.min(st.view.w, st.view.h - st.view.top - st.view.band - st.view.trayH) + 1e-6, `${name}: 石を置く場所は、画面の中におさまる`);
+      assert(st.scale * st.boardR * 2 <= Math.min(st.view.w - st.view.left - st.view.right, st.view.h - st.view.top - st.view.band - st.view.trayH) + 1e-6, `${name}: 石を置く場所は、画面の中におさまる`);
       if (i === 0) {
         // おてほんの手は、盆の石を順にかえる（特定の石を指さない）。行く先は、どの石でも同じ
         st = await until((s) => s.demo, 3000);
@@ -213,7 +216,7 @@ run(async (browser) => {
         assert(st.added.length === 0 && !st.anim && st.demo, '盆をタップしただけでは、石は置かれない（運び方のおてほんが出る）');
         // 盆の上で放すと、置かれない
         const s0 = st.slots[0];
-        await down(s0.x, s0.y); await move(s0.x + 40, s0.y - 10); await sleep(20); await move(s0.x + 60, s0.y + 5); await sleep(20); await up(); await sleep(200);
+        await down(s0.x, s0.y); await move(...(st.side ? [s0.x - 10, s0.y + 40] : [s0.x + 40, s0.y - 10])); await sleep(20); await move(...(st.side ? [s0.x + 5, s0.y + 60] : [s0.x + 60, s0.y + 5])); await sleep(20); await up(); await sleep(200);
         st = await snap();
         assert(st.added.length === 0 && !st.anim, '引っぱっても、盆の上で放すと置かれない');
         // 石を持ち上げて、次の場所の上まで運んでも、吸いつかない（放す前に、はまるかどうかを見せない）。盆へもどせば、手に数えない
@@ -269,7 +272,7 @@ run(async (browser) => {
     st = await until((s) => !s.title && s.face === 1 && s.canPlace);
     assert(st.mode === 'free' && st.tray.join() === '3,4,6,12' && st.start.length === 0 && st.found === 0 && st.total === 10, '面2に進む。くいのまわりは空で、盆に 3・4・6・12 角形');
     assert(st.texts.includes(say('みつけた もよう  0 / 10')) && st.gallery.length === 10, 'ぜんぶで10あること、いま0こ見つけたことが、画面に出ている');
-    assert(st.gallery.every((g) => g.x - g.size / 2 >= 0 && g.x + g.size / 2 <= st.view.w && g.y + g.size / 2 <= st.view.top && g.y - g.size / 2 >= 76), `10の枠は、画面の中で、文と広場にかからない（大きさ ${Math.round(st.gallery[0].size)}）`);
+    assert(st.gallery.every((g) => g.x - g.size / 2 >= 0 && (st.side ? g.x + g.size / 2 <= st.view.left && g.y + g.size / 2 <= st.view.h : g.x + g.size / 2 <= st.view.w && g.y + g.size / 2 <= st.view.top) && g.y - g.size / 2 >= 76), `10の枠は、画面の中で、文と広場にかからない（大きさ ${Math.round(st.gallery[0].size)}）`);
     assert(!st.texts.includes('おわる') && st.texts.includes(say('もどす')), '「おわる」ボタンはない');
     // mouse は、しきつめられる10こ全部と、できない4こ、touch は一部（順番を変えた置き方・行きどまり・もう見つけた並べ方）
     const plan = mode === 'mouse'

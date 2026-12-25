@@ -315,7 +315,7 @@
   function pillarWidth(V) { return Math.max(4, Math.min(clamp(V.w * 0.055, 14, 64), (V.step - V.top) * 0.28)); } // 床がせまい画面では、細くする
   // 両わきの柱と、たいまつの場所（d: -1 左、1 右）
   function sidePillar(V, d) {
-    const W = pillarWidth(V), x = d < 0 ? W * 0.62 : V.w - W * 0.62, high = Math.max(1, V.step - V.top);
+    const W = pillarWidth(V), x = d < 0 ? V.left + W * 0.62 : V.w - V.right - W * 0.62, high = Math.max(1, V.step - V.top);
     const s = Math.min(W * 0.5, high * 0.16);
     return { x: x, W: W, fire: { x: x, y: V.top + Math.max(W * 1.0 + s * 1.6, high * 0.3), s: s } };
   }
@@ -323,7 +323,7 @@
   // 柱1本（たて長の1まい。x, y は写す場所の左上）。もようが床いちめんに広がったときは、宝石の上へもう1度かさねる
   function pillarSheet(V, d, dpr) {
     const p = sidePillar(V, d), span = Math.ceil(p.W * 1.9), g = p.fire.s;
-    const x = d < 0 ? 0 : Math.floor(V.w) - span + 1, y = Math.floor(V.top);
+    const x = d < 0 ? V.left : Math.floor(V.w - V.right) - span + 1, y = Math.floor(V.top);
     const img = art.sheet(span, Math.max(1, V.step - y), dpr, function (c) {
       c.translate(-x, -y);
       pillar(c, p.x, V.top - 2, V.step, p.W, 0);
@@ -339,7 +339,7 @@
   }
 
   function hall(c, V, dpr) {
-    const w = V.w, h = V.h, high = Math.max(1, V.step - V.top), cx = w / 2, cy = V.top + high / 2;
+    const w = V.w, h = V.h, high = Math.max(1, V.step - V.top), cx = (V.left + w - V.right) / 2, cy = V.top + high / 2;
     // 床とかべの地の色。ぼかしだけなので、あらい絵（半分の細かさ）に描いて、ひきのばす
     const q = art.rng(8);
     art.stamp(c, art.sheet(w, h, 0.5, function (c) {
@@ -397,14 +397,22 @@
     stair(V.foot, h, '#4a3978', '#2c1e55');
     c.fillStyle = art.rad(c, cx, V.foot, 0, w * 0.45, ['rgba(255, 196, 122, 0.22)', 'rgba(255, 180, 110, 0)']);
     c.fillRect(0, V.step + lip, w, h - V.step - lip);
-    // すみの葉と、石の守り神。まんなかの宝石箱とボタンに かからない大きさで置く
+    // すみの葉と、石の守り神。まんなかの宝石箱とボタンに かからない大きさで置く（両わきに物を置く画面では、場所がないので出さない）
     const room = w / 2 - V.half - 8, tall = h - V.step;
     const g = Math.min(tall * 0.62, room * 0.66, 190);
-    [-1, 1].forEach(function (d) {
+    if (!V.left) [-1, 1].forEach(function (d) {
       const x = d < 0 ? 0 : w;
       if (g > 56) { c.save(); c.translate(x - d * Math.max(g * 0.62, Math.min(room * 0.5, g * 1.15)), h - Math.max(6, (h - V.foot) * 0.14)); c.scale(-d, 1); guardian(c, g, d < 0); c.restore(); }
       const b = Math.min(tall * 0.5, w * 0.2, 130);
       if (b > 20) { c.save(); c.translate(x, h + b * 0.1); c.scale(d, 1); bush(c, b * (room > 150 ? 1 : 0.62)); c.restore(); }
+    });
+    if (V.left) [[0, V.left], [w - V.right, V.right]].forEach(function (s, i) { // 柱の外がわの かべ（宝石箱・ボタン・もようの枠を置く）
+      c.fillStyle = art.lin(c, s[0], 0, s[0] + s[1], 0, i ? ['#43336f', '#574585'] : ['#574585', '#43336f']);
+      c.fillRect(s[0], V.top, s[1], h - V.top);
+      c.fillStyle = art.lin(c, 0, V.top, 0, V.top + 30, ['rgba(14, 6, 42, 0.5)', 'rgba(14, 6, 42, 0)']);
+      c.fillRect(s[0], V.top, s[1], 30);
+      c.fillStyle = '#2a1b52';
+      c.fillRect(i ? s[0] : s[0] + s[1] - 3, V.top, 3, h - V.top);
     });
     [-1, 1].forEach(function (d) { // 両わきの柱
       const p = pillarSheet(V, d, dpr);
@@ -493,8 +501,8 @@
   // slots: { x, y, size } の列。箱と、宝石を置く ビロードのくぼみ、形の名前の札
   function jewelBox(c, slots, names) {
     const a = slots[0], b = slots[slots.length - 1], pad = Math.min(11, a.size * 0.12), s = a.size;
-    const x0 = a.x - s / 2 - pad, x1 = b.x + s / 2 + pad;
-    art.wood(c, (x0 + x1) / 2, a.y, x1 - x0, s + 8, { dark: true, line: '#6d3f18', lineWidth: 3 });
+    const x0 = a.x - s / 2 - pad, x1 = b.x + s / 2 + pad, down = b.y - a.y; // down: 縦にも並べるとき、はじめと終わりの段の差
+    art.wood(c, (x0 + x1) / 2, a.y + down / 2, x1 - x0, s + 8 + down + (down ? 6 : 0), { dark: true, line: '#6d3f18', lineWidth: 3 });
     slots.forEach(function (t, i) {
       const x = t.x - s / 2, y = t.y - s / 2 + 1, hh = s * 0.73, r = Math.min(12, s * 0.12);
       c.beginPath(); c.roundRect(x, y, s, hh, r);
