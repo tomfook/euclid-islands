@@ -1198,10 +1198,14 @@
         : { x: b.x + b.r + 14 + i * (w + 6), y: b.y - h / 2, w: w, h: h };
     }
 
+    // 結果の札は、つなぎかえた結果を見くらべるための物なので、つなぎかえのボタンが出ている間だけ出す。
+    // つなぎかえの無い面2・面3では出さない（面3は数字を出さない面）。くらべるのあいだも、棒や数字と重なるので出さない
+    function triesVisible() { return state.tries.length > 0 && rearrangeVisible(); }
+
     // ためしたつなぎ方: 土台にした棒（色と長さの数）と、その結果。ためした順にならべる
     function drawTries() {
+      if (!triesVisible()) return;
       const n = state.tries.length;
-      if (n === 0 || state.compareAt >= 0) return; // くらべるの棒や数字と重なるので、そのあいだは出さない
       for (let i = 0; i < n; i++) {
         const t = state.tries[i];
         const box = tryBox(i);
@@ -1465,6 +1469,7 @@
         canRearrange: canRearrange,
         rearrangeVisible: rearrangeVisible,
         tryBox: tryBox,
+        triesVisible: triesVisible,
         reachable: reachable,
         tryRadius: tryRadius,
         knobR: knobR,
