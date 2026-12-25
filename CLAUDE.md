@@ -50,7 +50,7 @@
 ### Project Information
 - **[docs/PROJECT_SUMMARY.md](./docs/PROJECT_SUMMARY.md)** — Project overview, purpose, and tech stack
 - **[docs/games/](./docs/games/)** — ゲームごとの決めたこと・理由・試してやめた案・原則6の点検
-- **[docs/ユークリッド幾何ゲーム 引き継ぎ書 (1).md](<./docs/ユークリッド幾何ゲーム 引き継ぎ書 (1).md>)** — 企画段階の決定事項。各ゲームの仕様（遊び方・学びの芯・山場）の正本
+- **[docs/ユークリッド幾何ゲーム 引き継ぎ書 (1).md](<./docs/ユークリッド幾何ゲーム 引き継ぎ書 (1).md>)** — 企画段階の決定事項（元の仕様）。いまの形は `docs/games/`
 - **[docs/CODE_MAP.md](./docs/CODE_MAP.md)** — `js/` のファイルごとの役割
 - **[docs/GAME_PLANS.md](./docs/GAME_PLANS.md)** — 作る前に決めた企画（ボス3本の方針と、攻略の決まり）
 - **[docs/LEARNINGS.md](./docs/LEARNINGS.md)** — Project-specific lessons (failures, constraints, pitfalls)
