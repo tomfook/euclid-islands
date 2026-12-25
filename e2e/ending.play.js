@@ -277,6 +277,9 @@ run(async (browser) => {
     assert(await page.evaluate(() => new Set(Euclid.current.debug.spots().filter((s) => s.kind === 'mark').map((s) => s.i)).size) === 11, '金の船出でも、しるしの花火は11発');
     await scene('dawn', 9000);
     await passed(3.8); await shot('gold-dawn');
+    const spelled = await page.evaluate(() => Euclid.endingData.letters(innerWidth, innerHeight, true));
+    for (const q of spelled) await tap(q);
+    assert(spelled.map((q) => q.c).join('') === 'ありがとう' && await page.evaluate(() => [0, 1, 2, 3, 4].every((i) => Euclid.current.debug.tap.letter(i, 1e9).lit < 1e9)), '金の船出のさいごの字は「ありがとう」で、5文字ともさわると光る');
     st = await snap();
     await tap(st.button);
     st = await until((s) => s.screen === 'map' && s.canvases === 1, 5000, '地図');

@@ -5,7 +5,7 @@
 // 決まり:
 //   - 子どもがしないと進まないのは、帆を上げることだけ。問題は出さない（2026-12-15、作者の判断）
 //   - 見送り・花火・夜明けでは、さわった所が返事をする（ending-tap.js）。さわらなくても、同じように見られる。港では、つなを引くことに集中させるので、返事をしない
-//   - 字は、さいごの「また あそぼう」だけ
+//   - 字は、さいごの「また あそぼう」だけ（金の船出では「ありがとう」）
 //   - 絵の決まり（引いた長さ＝帆の上がる長さ、遠いほど小さい、など）は ending-data.js の冒頭
 //   - 帆のもようは「大きな帆」の答えなので、全部攻略するまで、船は地図に出さない（main.js）
 //   - 音は ending-sound.js（楽譜は ending-score.js）。みんなのはねる動きと花火は、曲の拍に合わせる（ending-data.js の BEAT）
@@ -645,7 +645,7 @@
 
     // さいごの字。1文字ずつ、はずんで出る
     function drawLetters(t) {
-      data.letters(view.w, view.h).forEach(function (L, i) {
+      data.letters(view.w, view.h, gold).forEach(function (L, i) {
         const c = L.c, F = L.F, a = t - DAWN.TEXT - i * DAWN.LETTER, k = easeOutBack(a / 0.4), hop = tap.letter(i, now);
         if (a <= 0) return;
         ctx.save();
@@ -727,7 +727,7 @@
     const TOUCH = { shore: 1, night: 1, dawn: 1 }; // さわると返事をする場面
     function look() { // いまの場面の、船・水平線・ずれ（cam: 見送りの場面の、画面の左はし）
       const w = view.w, h = view.h, t = since();
-      if (state.scene === 'dawn') return { w: w, h: h, t: t, ship: data.dawnShip(w, h, t), hz: data.dawnIslands(w, h, t).y };
+      if (state.scene === 'dawn') return { w: w, h: h, t: t, ship: data.dawnShip(w, h, t), hz: data.dawnIslands(w, h, t).y, gold: gold };
       if (state.scene === 'night') return { w: w, h: h, t: t, ship: data.nightShip(w, h, t), hz: h * 0.6, front: true, night: true };
       const S = data.shore(w, h, t);
       return { w: w, h: h, t: t, ship: S.ship, hz: S.horizon, cam: S.cam, front: true };
