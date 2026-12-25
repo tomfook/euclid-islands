@@ -89,22 +89,23 @@ test('面2: 選ぶ布は4まいで、答えと「1辺の差」の布が入る。
   }
 });
 
-test('面2: 帆が5の2問のあとに、帆が10の2問。組の中の順番は変わる', () => {
+test('面2: 帆が5の2問、帆が10の2問、帆が13の1問の順。組の中の順番は変わる', () => {
   const orders = new Set();
   for (const r of SEEDS) {
     const set = L.buildFace2(r);
-    assert.deepEqual(set.map((q) => q.c), [5, 5, 10, 10]);
+    assert.deepEqual(set.map((q) => q.c), [5, 5, 10, 10, 13]);
     assert.deepEqual(set.slice(0, 2).map((q) => q.a).sort(), [3, 4]);
-    assert.deepEqual(set.slice(2).map((q) => q.a).sort(), [6, 8]);
+    assert.deepEqual(set.slice(2, 4).map((q) => q.a).sort(), [6, 8]);
+    assert.deepEqual(set[4], { c: 13, a: 12, b: 5, diff: 1, options: [1, 4, 5, 6] });
     orders.add(set.map((q) => q.a).join());
   }
   assert.equal(orders.size, 4);
 });
 
-test('面2: 答えが並びの何番めかが、かたよらない', () => {
+test('面2: 答えが並びの何番めかが、かたよらない（布を決めてある、さいごの問題は除く）', () => {
   const count = [0, 0, 0, 0];
   let n = 0;
-  for (const r of SEEDS) for (const q of L.buildFace2(r)) { count[q.options.indexOf(q.b)]++; n++; }
+  for (const r of SEEDS) for (const q of L.buildFace2(r).slice(0, 4)) { count[q.options.indexOf(q.b)]++; n++; }
   assert.equal(count[0], 0, 'いちばん小さいのは、いつも差の布');
   for (let i = 1; i < 4; i++) assert.ok(count[i] / n > 0.1, `${i + 1}番め: ${count[i]} / ${n}`);
   for (let i = 1; i < 4; i++) assert.ok(count[i] / n < 0.48, `${i + 1}番め: ${count[i]} / ${n}`);
