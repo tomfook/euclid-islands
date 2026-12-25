@@ -288,6 +288,32 @@ const triangleOk = (seq) => {
   return FREE.some((a) => FREE.some((b) => FREE.some((c) => pairs.has(a + '-' + b) && pairs.has(b + '-' + c) && pairs.has(c + '-' + a))));
 };
 
+test('面2: もようは、横に長い画面でも、床のはしまで届く', () => {
+  const inside = (p, q) => {
+    const z = q.map((a, i) => { const b = q[(i + 1) % q.length]; return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x); });
+    return z.every((v) => v > -1e-9) || z.every((v) => v < 1e-9);
+  };
+  // 床の [幅, 高さ, 1辺のピクセル]。タブレットの横・縦、1280x720、1440x700、1366x650、1440x600 の窓
+  for (const [w, h, scale] of [[1180, 452, 32.7], [820, 669, 48.6], [1280, 380, 27.4], [1440, 366, 26.3], [1366, 324, 23.2], [1440, 278, 19.8]]) {
+    const far = L.floorFar(w / 2, h / 2, scale);
+    for (const way of L.freeWays([3, 4, 6, 12]).filter((x) => x.floor)) {
+      for (const turn of [0, 0.4, 1.1]) {
+        const cells = L.floorCells(way.seq, turn, far).cells;
+        for (let k = -20; k <= 20; k++) {
+          const x = w / 2 / scale, y = h / 2 / scale;
+          for (const p of [{ x: -x, y: (y * k) / 20 }, { x: x, y: (y * k) / 20 }, { x: (x * k) / 20, y: -y }, { x: (x * k) / 20, y: y }]) {
+            assert.ok(cells.some((c) => Math.hypot(c.c.x - p.x, c.c.y - p.y) < 2 && inside(p, c.pts)), `${way.key} ${w}x${h}: (${p.x}, ${p.y}) に石がない`);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('面2: スマホの横向きでも、床の石をならべすぎない', () => {
+  assert.equal(L.floorFar(422, 34, 4.4), 40);
+});
+
 test('面2のできない4つ: 三角形の3つのかどを、どれも同じ並びにすることができない（だから、どのかども同じ並びの床はない）', () => {
   for (const key of NO_KEYS) assert.equal(triangleOk(key.split('.').map(Number)), false, key);
   // 同じ数え方で、しきつめられる並べ方（三角形をふくむもの）は、どれも通る

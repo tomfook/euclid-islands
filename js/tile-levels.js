@@ -406,6 +406,11 @@
     });
   }
 
+  // 床の石を、くいからどこまでならべるか（辺の長さ 1）。w・h は、くいから床のはしまでの、横とたて（ピクセル）、scale は1辺のピクセル。
+  // 石の大きさは床の高さで決まるので、横に長い画面ほど、遠くまで要る。
+  // 下の限り: 見ている途中で画面を横にしても足りる広さ。上の限り: スマホの横向きは石がとても小さく、足りるまでならべると数万まいになって重い
+  function floorFar(w, h, scale) { return Math.min(40, Math.max(24, Math.hypot(w, h) / scale + 0.5)); }
+
   // 床の石をならべる。seq は、くいのまわりに置いた石（置いた順）、turn は1まいめの向き（ラジアン）。
   // 床を回したり裏返したりして、くいのまわりの石が、置いた石（chain(seq, turn)）とぴったり重なるようにする。
   // 返す値: vertex（くいに集まる石。置いた順）、cells（そのほかの石。近い順。d はくいからまんなかまでの長さ）。
@@ -470,6 +475,7 @@
     canon: canon,
     canFloor: canFloor,
     floorCells: floorCells,
+    floorFar: floorFar,
     chain: chain,
     circumR: circumR,
     ANGLE: ANGLE,
