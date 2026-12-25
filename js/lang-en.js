@@ -380,6 +380,8 @@
     '2まいの ぬので、ちょうど できる おおきさに しよう': 'Make it just the right size for the 2 cloths',
 
     // ---- エンディング ----
+    // 1文字に1つずつ音が鳴る。字の数（空白をのぞく）は、5つか6つにする（ending-score.js の tones）
     'また あそぼう': 'See You',
+    'ありがとう': 'Thanks',
   };
 });

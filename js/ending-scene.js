@@ -238,12 +238,12 @@
 
   // ---- 夜明け ----
 
-  // full: 日がのぼったあと
+  // full: 日がのぼったあと（'gold' なら、金の空と海）
   function dawnBack(c, w, h, full) {
     const hz = h * 0.55, m = Math.min(w, h);
     skySea(c, w, h, hz,
-      full ? [[0, '#5fb0ea'], [0.35, '#a8d2ee'], [0.62, '#fbd7c0'], [0.84, '#ffdf9c'], [1, '#fff0b8']] : [[0, '#26407e'], [0.4, '#7b6a9f'], [0.72, '#d98f92'], [1, '#ffb98a']],
-      full ? [[0, '#ffe6ac'], [0.12, '#a8d8d6'], [0.42, '#4fb0d6'], [1, '#1f79b6']] : [[0, '#e2a08c'], [0.14, '#8a7f9f'], [0.5, '#3b6699'], [1, '#17406f']]);
+      full === 'gold' ? [[0, '#e8703f'], [0.3, '#f79a3c'], [0.6, '#ffc247'], [0.84, '#ffe07a'], [1, '#fff6c4']] : full ? [[0, '#5fb0ea'], [0.35, '#a8d2ee'], [0.62, '#fbd7c0'], [0.84, '#ffdf9c'], [1, '#fff0b8']] : [[0, '#26407e'], [0.4, '#7b6a9f'], [0.72, '#d98f92'], [1, '#ffb98a']],
+      full === 'gold' ? [[0, '#ffeaa0'], [0.14, '#ffcf6a'], [0.34, '#e39a62'], [0.62, '#8d6f94'], [1, '#33507f']] : full ? [[0, '#ffe6ac'], [0.12, '#a8d8d6'], [0.42, '#4fb0d6'], [1, '#1f79b6']] : [[0, '#e2a08c'], [0.14, '#8a7f9f'], [0.5, '#3b6699'], [1, '#17406f']]);
     const g = full ? '255, 244, 190' : '255, 206, 150';
     c.fillStyle = art.rad(c, w * 0.5, hz, 0, Math.max(w, h) * 0.5, ['rgba(' + g + ', 0.9)', 'rgba(' + g + ', 0.26)', 'rgba(' + g + ', 0)']); c.fillRect(0, 0, w, h);
     [[0.06, 0.6, 1.15], [0.93, 0.66, 1.3], [0.24, 0.86, 0.55], [0.74, 0.88, 0.62]].forEach(function (k) { Euclid.shadowArt.tintedCloud(c, k[0] * w, k[1] * hz, m * 0.042 * k[2], full ? 0.5 : 0.95, full ? 0.92 : 0.8); });
@@ -257,7 +257,7 @@
   // ---- 描きため ----
 
   // 先に描いておく順。port: 帆を上げるのを待つあいだ、dawn: 花火が終わって、船が見えなくなったあと
-  const AHEAD = { port: ['portBack', 'portFront', 'shore', 'isle0', 'isle1', 'isle2', 'clouds', 'shoreLate', 'night', 'nightLand'], dawn: ['dawnEarly', 'dawn'] };
+  const AHEAD = { port: ['portBack', 'portFront', 'shore', 'isle0', 'isle1', 'isle2', 'clouds', 'shoreLate', 'night', 'nightLand'], dawn: ['dawnEarly', 'dawn'], dawnGold: ['dawnEarly', 'dawnGold'] };
 
   // 画面の大きさごとの、動かない絵。画面の点と同じ細かさで描く（ちがう細かさの絵を画面いっぱいに写すと、とても重い）。
   // stamp(ctx, 名前, x, y): 写す（無ければ描く）、prepare('port'か'dawn'): まだの絵を1つ描く（描いたら true）、drop(名前の列): もう使わない絵を捨てる
@@ -266,7 +266,7 @@
     const warm = function (f) { return function () { const c = document.createElement('canvas').getContext('2d'); c.scale(dpr, dpr); f(c); return true; }; }; // put の描きためを作るだけ
     const isle = function (i) { return warm(function (c) { island(c, i, data.shore(w, h, 0).s, 'dusk'); }); };
     const make = {
-      portBack: full(portBack), shore: full(shoreBack, false), shoreLate: full(shoreBack, true), night: full(nightBack), dawnEarly: full(dawnBack, false), dawn: full(dawnBack, true),
+      portBack: full(portBack), shore: full(shoreBack, false), shoreLate: full(shoreBack, true), night: full(nightBack), dawnEarly: full(dawnBack, false), dawn: full(dawnBack, true), dawnGold: full(dawnBack, 'gold'),
       portFront: function () { return art.sheet(w * 0.42, h, dpr, function (c) { portFront(c, w, h); }); },
       nightLand: function () { return nightLand(w, h, dpr); },
       isle0: isle(0), isle1: isle(1), isle2: isle(2),

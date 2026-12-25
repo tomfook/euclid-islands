@@ -141,11 +141,13 @@ test('島とゲームの名前が英語になる。題名の画面と、地図�
   }
 });
 
-test('エンディングの字は、英語でも6文字（1文字ずつ音が決まっている）で、画面の中に重ならず並ぶ', () => {
+test('エンディングの字は、英語でも音の数と同じ字の数（金の船出も）で、画面の中に重ならず並ぶ', () => {
   const D = require('../js/ending-data.js'), S = require('../js/ending-score.js');
-  for (const [w, h] of [[1280, 800], [820, 1180], [390, 844], [844, 390]]) {
-    const L = inEnglish(() => D.letters(w, h));
-    assert.equal(L.length, S.LETTERS.length);
+  for (const [w, h, gold] of [[1280, 800], [820, 1180], [390, 844], [844, 390]].flatMap((q) => [[...q, false], [...q, true]])) {
+    const [L, tones, intro] = inEnglish(() => [D.letters(w, h, gold), S.tones(gold), S.build(w, h, gold).dawn.filter((e) => e.v === 'bell').map((e) => e.n)]);
+    assert.equal(L.map((q) => q.c).join(''), gold ? 'Thanks' : 'SeeYou');
+    assert.equal(L.length, tones.length);
+    assert.deepEqual(intro, tones);
     L.forEach((c, i) => {
       assert.ok(c.x - c.half >= 0 && c.x + c.half <= w);
       if (i) assert.ok(L[i - 1].x + L[i - 1].half <= c.x - c.half + 1e-6);

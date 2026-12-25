@@ -11,6 +11,7 @@
 //     全部光った閉じたとびらを少し見せてから、とびらがすぐ開き、上のふちの玉がふわっと出て、題名の札が出る（2026-12-21、仮のページの A）
 //   - 11本を全部攻略すると、左上の海に、エンディングの船が来る（options.ship）。はじめの1回は、さいごのはたが立ち、はたが順に光ってから
 //     船が来る。まだ見おわっていなければ、船が光って待つ。見おわると、帆を張った船が残り、いつでももう一度見られる
+//     （11本とも特別なはたなら、その船は金になる）
 //   - 遊ぶ順番はしばらない（遊べる場所は、どれでも選べる）
 //   - 定理の名前や用語は出さない。漢字にはふりがなを付ける
 //   - ゲームに入るのは、指を離したとき（押したときに切りかえると、残りの「離す」が次の画面に届く）
@@ -831,10 +832,14 @@
       if (t < COMING.SAIL) return;
       const k = 1 - Math.pow(1 - clamp01((t - COMING.SAIL) / (COMING.ARRIVE - COMING.SAIL)), 3);
       if (!home && t >= COMING.ARRIVE) art.glow(ctx, b.x, b.y - b.s * 0.8, b.s * (1.75 + 0.2 * Math.sin(now * 4)), '255,246,190', 0.8);
-      art.ship(ctx, {
+      const gold = home && Euclid.endingData.golden(perfect); // 11本とも特別なはたなら、金の船
+      const sh = {
+        gold: gold ? 1 : 0,
         x: -b.s * 1.6 + (b.x + b.s * 1.6) * k, y: b.y + Math.sin(now * 1.8) * b.s * 0.03, s: b.s * (state.press === SHIP ? 0.94 : 1),
         tilt: Math.sin(now * 1.4) * 0.025, time: now, hoist: home ? 1 : 0, flag: home ? function () { return 1; } : null, star: function (i) { return perfect.indexOf(Euclid.endingData.KEYS[i]) >= 0; }, wave: !home,
-      });
+      };
+      art.ship(ctx, sh);
+      if (gold) Euclid.endingGold.glitter(ctx, sh, now, 1);
     }
 
     // 作品名
@@ -912,6 +917,7 @@
         cleared: cleared, perfect: perfect,
         opening: opening,
         ship: options.ship || null,
+        goldShip: options.ship === 'home' && Euclid.endingData.golden(perfect),
         onShip: onShip,
       },
     };

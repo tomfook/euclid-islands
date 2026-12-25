@@ -3,8 +3,10 @@
 //
 // 船の大きさ・帆げたの高さ・はたの場所は、ending-data.js の SHIP のまま描く（つなを引いた長さと、帆の上がる長さが、絵でも同じになるように）。
 // 帆の布は「大きな帆」の本物（pythagorasArt の cloth・sewn）。帆のもようは答えなので、帆と、たたんだ帆のほかには描かない。
+// 金の船（gold）は、木の所と ロープだけを金にする。帆は、2まいの布を組んだことが見えるように、金にしない。
 //
 // 石像のじいさん（ユークリッド）: 円の島の丘の上に、だまって立っている。目で船を追い、船が通りすぎると片目をつぶる。さわると びっくりして、つづけると へんな顔をする。
+// 11本とも特別なはたのときは、金の船が前を通ると、石像も金になる（2026-12-25、作者の判断）。
 // 名前も説明も、画面には出さない（2026-12-23、作者の判断。イースター島のモアイのもじり）。
 (function (root) {
   'use strict';
@@ -106,6 +108,21 @@
 
   // ---- 船 ----
 
+  // 船の木の所の色。gold: 金の船（11本とも特別なはたのとき）
+  const WOOD = { hull: ['#dba062', '#b8743a', '#7a4620'], edge: EDGE, band: ['#fff1d2', '#dc4b3e'], seam: 'rgba(70, 36, 12, 0.5)', rail: '#e9b878', shine: ['rgba(255, 236, 190, 0.22)', 'rgba(50, 20, 20, 0.2)'], rope: ['#6b4a22', '#e9cb92'] };
+  const GOLD = { hull: ['#fff3a6', '#f9c62f', '#c07a08'], edge: '#7d4a00', band: ['#fffbe0', '#e8332a'], seam: 'rgba(140, 80, 0, 0.45)', rail: '#fff6bd', shine: ['rgba(255, 255, 240, 0.5)', 'rgba(130, 60, 0, 0.18)'], rope: ['#8a5600', '#ffe68a'] };
+  let tone = WOOD; // いま描いている船の色
+  function pole(ctx, a, b, t) {
+    if (tone === WOOD) { cloths.pole(ctx, a, b, t); return; }
+    const up = a[0] === b[0];
+    [[1, tone.edge], [0.74, null]].forEach(function (q) {
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+      ctx.lineWidth = t * q[0];
+      ctx.strokeStyle = q[1] || (up ? art.lin(ctx, a[0] - t / 2, 0, a[0] + t / 2, 0, GOLD.hull) : art.lin(ctx, 0, a[1] - t / 2, 0, a[1] + t / 2, GOLD.hull));
+      ctx.stroke();
+    });
+  }
+
   function drawSail(ctx, s, hoist) {
     const side = s * SHIP.SAIL, yard = s * mix(SHIP.YARD_DOWN, SHIP.YARD_UP, hoist), foot = s * SHIP.YARD_DOWN;
     if (hoist > 0.01) {
@@ -125,7 +142,7 @@
       ctx.strokeStyle = 'rgba(110, 56, 14, 0.4)'; ctx.lineWidth = Math.max(0.6, s * 0.012); // 布のしわ
       ctx.beginPath(); [[0.06, 0.2, 0.05], [0.26, 0.42, 0.02], [0.14, 0.33, -0.03]].forEach(function (q) { ctx.moveTo(side * q[0], foot + s * (0.1 + q[2] * left)); ctx.quadraticCurveTo(side * (q[0] + q[1]) / 2, foot + s * (0.1 + (q[2] + 0.03) * left), side * q[1], foot + s * (0.1 + q[2] * left)); }); ctx.stroke();
     }
-    cloths.pole(ctx, [-side * 0.56, yard], [side * 0.56, yard], s * 0.055);
+    pole(ctx, [-side * 0.56, yard], [side * 0.56, yard], s * 0.055);
   }
 
   // はたのロープと、11本のはた
@@ -135,10 +152,10 @@
     ctx.moveTo(-s * 1.02, -s * 0.2);
     for (let i = 0; i < n; i++) { const p = data.flagSpot(i); ctx.lineTo(p[0] * s, p[1] * s); }
     ctx.lineTo(s * 1.02, -s * 0.2);
-    ctx.strokeStyle = '#6b4a22';
+    ctx.strokeStyle = tone.rope[0];
     ctx.lineWidth = Math.max(1, s * 0.022);
     ctx.stroke();
-    ctx.strokeStyle = '#e9cb92';
+    ctx.strokeStyle = tone.rope[1];
     ctx.lineWidth = s * 0.01;
     ctx.stroke();
     for (let i = 0; i < n; i++) {
@@ -189,32 +206,32 @@
     };
     const plank = function (y) { ctx.beginPath(); ctx.moveTo(-s * 1.1, y * s); ctx.quadraticCurveTo(0, (y + 0.07) * s, s * 1.15, y * s); };
     body();
-    ctx.fillStyle = art.lin(ctx, 0, -s * 0.24, 0, s * 0.32, ['#dba062', '#b8743a', '#7a4620']);
+    ctx.fillStyle = art.lin(ctx, 0, -s * 0.24, 0, s * 0.32, tone.hull);
     ctx.fill();
     ctx.save();
     ctx.clip();
-    plank(-0.1); ctx.strokeStyle = '#fff1d2'; ctx.lineWidth = s * 0.11; ctx.stroke(); // 赤い帯
-    ctx.strokeStyle = '#dc4b3e'; ctx.lineWidth = s * 0.075; ctx.stroke();
-    ctx.strokeStyle = 'rgba(70, 36, 12, 0.5)'; ctx.lineWidth = Math.max(0.7, s * 0.018);
+    plank(-0.1); ctx.strokeStyle = tone.band[0]; ctx.lineWidth = s * 0.11; ctx.stroke(); // 赤い帯
+    ctx.strokeStyle = tone.band[1]; ctx.lineWidth = s * 0.075; ctx.stroke();
+    ctx.strokeStyle = tone.seam; ctx.lineWidth = Math.max(0.7, s * 0.018);
     plank(0.04); ctx.stroke();
     plank(0.17); ctx.stroke();
     ctx.beginPath(); // 板のつぎ目（場所は ばらばら）
     [[-0.58, 0.07, 0.2], [0.16, 0.1, 0.23], [0.62, 0.06, 0.19], [-0.17, 0.23, 0.32], [0.41, 0.21, 0.32]].forEach(function (p) { ctx.moveTo(s * p[0], s * p[1]); ctx.lineTo(s * p[0], s * p[2]); });
     ctx.stroke();
-    ctx.fillStyle = art.lin(ctx, -s * 1.05, 0, s * 1.12, 0, ['rgba(255, 236, 190, 0.22)', 'rgba(255, 236, 190, 0)', 'rgba(50, 20, 20, 0.2)']);
+    ctx.fillStyle = art.lin(ctx, -s * 1.05, 0, s * 1.12, 0, [tone.shine[0], 'rgba(255, 236, 190, 0)', tone.shine[1]]);
     ctx.fillRect(-s * 1.1, -s * 0.3, s * 2.3, s * 0.7);
     ctx.restore();
     body();
-    ctx.strokeStyle = EDGE; ctx.lineWidth = Math.max(1, s * 0.03); ctx.stroke();
+    ctx.strokeStyle = tone.edge; ctx.lineWidth = Math.max(1, s * 0.03); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-s * 1.07, -s * 0.255); ctx.quadraticCurveTo(0, -s * 0.175, s * 1.14, -s * 0.255); // 船べり
     ctx.lineWidth = s * 0.085; ctx.stroke();
-    ctx.strokeStyle = '#e9b878'; ctx.lineWidth = s * 0.048; ctx.stroke();
+    ctx.strokeStyle = tone.rail; ctx.lineWidth = s * 0.048; ctx.stroke();
   }
 
   // へさきのランタン
   function lantern(ctx, s) {
     const x = s * 0.92, w = s * 0.075, y0 = -s * 0.63, y1 = -s * 0.42;
-    cloths.pole(ctx, [x + s * 0.12, -s * 0.24], [x + s * 0.12, -s * 0.74], s * 0.03);
+    pole(ctx, [x + s * 0.12, -s * 0.24], [x + s * 0.12, -s * 0.74], s * 0.03);
     ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = Math.max(1, s * 0.022);
     ctx.beginPath(); ctx.moveTo(x + s * 0.12, -s * 0.72); ctx.quadraticCurveTo(x, -s * 0.76, x, y0 - s * 0.03); ctx.stroke();
     ctx.beginPath(); ctx.roundRect(x - w, y0, w * 2, y1 - y0, s * 0.03);
@@ -225,17 +242,50 @@
 
   // 船。b: { x, y, s: 半分のはば, tilt: かたむき, time, hoist: 帆の上がり（0〜1）,
   //   flag(i): はたの大きさ（0〜1。無ければ、ロープも出さない）, star(i): 特別なはたか（無ければ、どれも金）, hot(i): はたの光（0〜1）,
-  //   pull: 引いている長さ（s の割合。無ければ、子どもは手をふる）, wave: 大きく手をふる, cheer: ばんざいする, jump: 子どもがはねた高さ（s の割合）, lantern: ランタンをともす }
+  //   pull: 引いている長さ（s の割合。無ければ、子どもは手をふる）, wave: 大きく手をふる, cheer: ばんざいする, jump: 子どもがはねた高さ（s の割合）, lantern: ランタンをともす,
+  //   gold: 金の船（0〜1。途中の数なら、ともから へさきへ そこまでが金） }
   function ship(ctx, b) {
+    const s = b.s, gold = b.gold || 0;
+    if (gold > 0) glow(ctx, b.x, b.y - s * 0.75, s * 2.1, '255,226,120', 0.5 * gold);
+    if (gold < 1) paintShip(ctx, b, WOOD);
+    if (gold > 0) {
+      ctx.save();
+      if (gold < 1) { ctx.beginPath(); ctx.rect(b.x - s * 1.7, b.y - s * 2.8, s * 3.4 * gold, s * 3.4); ctx.clip(); }
+      paintShip(ctx, b, GOLD);
+      ctx.restore();
+      const k = Math.max(0, Math.min(1, (gold - 0.5) / 0.4)), pop = k * (1 + 0.5 * Math.sin(Math.PI * k)); // ほばしらの先の星。はずんで出る
+      if (pop > 0) {
+        ctx.save();
+        ctx.translate(b.x, b.y); ctx.rotate(b.tilt || 0); ctx.translate(0, s * SHIP.STAR[0]); ctx.rotate(0.12 * Math.sin(b.time * 2.2));
+        glow(ctx, 0, 0, s * 0.55 * pop, '255,240,160', 0.8);
+        art.star(ctx, s * SHIP.STAR[1] * pop);
+        ctx.restore();
+      }
+    }
+    foams(ctx, b);
+  }
+  function paintShip(ctx, b, colors) {
     const s = b.s;
+    tone = colors;
     ctx.save();
     ctx.translate(b.x, b.y);
     ctx.rotate(b.tilt || 0);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     if (b.lantern) glow(ctx, s * 0.92, -s * 0.52, s * 0.95, '255,220,120', 0.7);
-    cloths.pole(ctx, [0, 0], [0, s * SHIP.MAST], s * 0.07);
+    pole(ctx, [0, 0], [0, s * SHIP.MAST], s * 0.07);
     drawSail(ctx, s, b.hoist);
+    if (tone === GOLD) { // 帆をなでる光
+      if (b.hoist > 0.99) {
+        const side = s * SHIP.SAIL, u = ((b.time * 0.3) % 1) * 2.4 - 0.7;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(-side / 2, s * SHIP.YARD_UP, side, side); ctx.clip();
+        ctx.translate(-side / 2 + u * side, s * SHIP.YARD_UP); ctx.transform(1, 0, -0.35, 1, 0, 0);
+        ctx.fillStyle = art.lin(ctx, -side * 0.2, 0, side * 0.2, 0, ['rgba(255,255,235,0)', 'rgba(255,255,235,0.6)', 'rgba(255,255,235,0)']);
+        ctx.fillRect(-side * 0.2, 0, side * 0.4, side);
+        ctx.restore();
+      }
+    }
     if (b.flag) drawFlags(ctx, b);
     if (b.pull !== undefined) drawPuller(ctx, b);
     else {
@@ -250,7 +300,11 @@
     hull(ctx, s);
     if (b.lantern) lantern(ctx, s);
     ctx.restore();
-    // 船の下の波
+    tone = WOOD;
+  }
+  // 船の下の波
+  function foams(ctx, b) {
+    const s = b.s;
     const foam = function (y, l, r, w, a) {
       ctx.strokeStyle = 'rgba(255, 255, 255, ' + a + ')';
       ctx.lineWidth = s * w;
@@ -374,9 +428,25 @@
 
   // 足もとのまんなかが原点、高さは u。look: 目の向き { x, y }（-1〜1）、shut: [左, 右] の目をとじているか、tint: まわりの光の色
   // face: carve の mood と同じ（省くと、いつもの顔）
-  function statue(ctx, u, look, shut, tint, face) {
+  // gold: 金になった こさ（0〜1）
+  function statue(ctx, u, look, shut, tint, face, gold) {
     face = face || 0;
-    put(ctx, 'statue' + tint + face, u, [-0.38, -1.04, 0.76, 1.1], function (g, k) { carve(g, k, tint, face); });
+    const box = [-0.38, -1.04, 0.76, 1.1];
+    if (!(gold >= 1)) put(ctx, 'statue' + tint + face, u, box, function (g, k) { carve(g, k, tint, face); });
+    if (gold > 0) {
+      ctx.save(); ctx.globalAlpha *= gold;
+      put(ctx, 'goldstatue' + face, u, box, function (g, k) {
+        const w = Math.ceil(box[2] * k), h = Math.ceil(box[3] * k), one = art.sheet(w, h, 1, function (c) { c.translate(-box[0] * k, -box[1] * k); carve(c, k, '#ffe9a0', face); });
+        const two = art.sheet(w, h, 1, function (c) { // 石の明るさはそのまま、色だけ金にかえる
+          c.drawImage(one, 0, 0);
+          c.globalCompositeOperation = 'color-dodge'; c.fillStyle = '#4a4030'; c.fillRect(0, 0, w, h);
+          c.globalCompositeOperation = 'multiply'; c.fillStyle = '#ffd23a'; c.fillRect(0, 0, w, h);
+          c.globalCompositeOperation = 'destination-in'; c.drawImage(one, 0, 0);
+        });
+        g.drawImage(two, box[0] * k, box[1] * k);
+      });
+      ctx.restore();
+    }
     ctx.save();
     ctx.scale(u, u);
     ctx.lineCap = 'round';

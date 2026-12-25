@@ -5,6 +5,7 @@
 //   - 遠くの船と島は、近くの形のまま、同じ割合で小さくなる（夜の船は、水平線からの下がりに比例させる。nightShip）
 //   - 「水かがみの入り江」の花火は、水ぎわの線で上下に同じ大きさに返す（wing）
 //   - 花火が開く時刻は、どれも曲の拍の上（BEAT）
+//   - 金の船出（golden）でも、長さ・拍・花火の数は変えない
 //   - 花火は、はたと同じ11発。さいごに11発が同じ所でもう一度開くだけで、12発めは出さない（12本めのゲームがあると思わせない）
 (function (root, factory) {
   'use strict';
@@ -38,6 +39,9 @@
   const ORDER = SLOTS.filter(function (s) { return !s.boss; }).concat(SLOTS.filter(function (s) { return s.boss; })).map(function (s) { return s.key; });
   const SMALL = SLOTS.filter(function (s) { return !s.boss; }).length;
 
+  // 金の船出になるか。perfect: 特別なはたの立ったゲームの列（progress.js の perfects）。11本ともそろったときだけ
+  function golden(perfect) { return KEYS.every(function (k) { return perfect.indexOf(k) >= 0; }); }
+
   function clamp01(v) { return Math.max(0, Math.min(1, v)); }
   function smooth(v) { v = clamp01(v); return v * v * (3 - 2 * v); }
   function mix(a, b, k) { return a + (b - a) * k; }
@@ -50,6 +54,7 @@
     STROKE: 0.435, // 1回で引ける長さ（3回で上がりきる）
   };
   SHIP.RISE = SHIP.YARD_DOWN - SHIP.YARD_UP; // 帆の上がる長さ
+  SHIP.STAR = [SHIP.MAST - 0.17, 0.21]; // 金の船の、ほばしらの先の星の [高さ, 大きさ]
   const FULL = 0.985; // ここまで上がれば、上がりきったことにする
 
   // i 本めのはたの、船の中での場所（とも → ほばしらの先 → へさき）
@@ -179,9 +184,11 @@
     return { x: mix(-s * 1.5, w * 0.28, 1 - Math.pow(1 - clamp01(t / 4), 2)), y: h * 0.85, s: s };
   }
 
-  // さいごの字の場所（空白をのぞく6文字）。c: 字、x, y: まんなか、F: 字の大きさ、half: さわれるはばの半分。描くのも、さわった字を見つけるのも、これを使う
-  function letters(w, h) {
-    const en = lang.now() === 'en', F = Math.min(h * 0.125, w * 0.135), text = lang.say('また あそぼう').split(''), step = function (c) { return c === ' ' ? 0.45 : en ? 0.78 : 1; }, out = [];
+  // さいごの字。gold: 金の船出のとき。英語にすると字の数が変わるので、音の列は ending-score.js の tones が字の数に合わせる
+  const WORDS = { usual: 'また あそぼう', gold: 'ありがとう' };
+  // さいごの字の場所（空白はのぞく）。gold: 金の船出か。c: 字、x, y: まんなか、F: 字の大きさ、half: さわれるはばの半分。描くのも、さわった字を見つけるのも、これを使う
+  function letters(w, h, gold) {
+    const en = lang.now() === 'en', F = Math.min(h * 0.125, w * 0.135), text = lang.say(WORDS[gold ? 'gold' : 'usual']).split(''), step = function (c) { return c === ' ' ? 0.45 : en ? 0.78 : 1; }, out = [];
     let x = w * 0.5 - (text.reduce(function (a, c) { return a + step(c); }, 0) * F) / 2;
     text.forEach(function (c) {
       if (c !== ' ') out.push({ c: c, x: x + (step(c) * F) / 2, y: h * 0.18, F: F, half: (step(c) * F) / 2 });
@@ -274,7 +281,7 @@
   return {
     LIFT: LIFT, PORT: PORT, SHORE: SHORE, FIRE: FIRE, DAWN: DAWN, BEAT: BEAT, FADE: FADE,
     KEYS: KEYS, ORDER: ORDER, SMALL: SMALL, SHIP: SHIP, MARKS: MARKS,
-    clamp01: clamp01, smooth: smooth, mix: mix,
+    golden: golden, clamp01: clamp01, smooth: smooth, mix: mix,
     flagSpot: flagSpot, flagAt: flagAt, pullTo: pullTo,
     portShip: portShip, liftShip: liftShip, shore: shore, STATUE: STATUE, WINK: WINK, winkAt: winkAt, night: night, nightShip: nightShip,
     fireAt: fireAt, fireSpot: fireSpot, fireBloom: fireBloom, passAt: passAt, dawnIslands: dawnIslands, dawnShip: dawnShip, letters: letters, button: button,

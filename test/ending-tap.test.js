@@ -11,21 +11,21 @@ const T = require('../js/ending-tap.js');
 
 const SOUND = fs.readFileSync(path.join(__dirname, '../js/ending-sound.js'), 'utf8');
 const SIZES = [[1280, 800], [1180, 820], [820, 1180], [1024, 768], [768, 1024], [1366, 1024], [390, 844], [844, 390], [1920, 1080], [360, 640], [667, 375], [932, 430], [801, 800], [800, 801]];
-const viewAt = (w, h, t) => ({ w, h, t, ship: D.dawnShip(w, h, t), hz: D.dawnIslands(w, h, t).y });
+const viewAt = (w, h, t, gold) => ({ w, h, t, gold, ship: D.dawnShip(w, h, t), hz: D.dawnIslands(w, h, t).y });
 const CASTS = { crab: 3, dragon: 3, gull: 2, friend: 3, totem: 1, statue: 1, balloon: 27, isle: 3, mark: 11, light: 2, boat: 5 }; // 役の数
 const near = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
 
 for (const [w, h] of SIZES) {
-  test(`${w}x${h}: 字は6文字で、画面の中に左から並ぶ。さわると、その字が返事をする`, () => {
-    const L = D.letters(w, h), v = viewAt(w, h, 9);
-    assert.equal(L.map((q) => q.c).join(''), 'またあそぼう');
-    assert.equal(L.length, S.LETTERS.length);
-    assert.ok(near((L[0].x + L[5].x) / 2, w / 2, 1e-6), '画面のまんなかにそろう');
+  for (const [gold, text, tones] of [[false, 'またあそぼう', S.LETTERS], [true, 'ありがとう', S.GOLD_LETTERS]]) test(`${w}x${h}: 「${text}」の字は、画面の中に左から並ぶ。さわると、その字が返事をする`, () => {
+    const L = D.letters(w, h, gold), v = viewAt(w, h, 9, gold);
+    assert.equal(L.map((q) => q.c).join(''), text);
+    assert.equal(L.length, tones.length);
+    assert.ok(near((L[0].x + L[L.length - 1].x) / 2, w / 2, 1e-6), '画面のまんなかにそろう');
     L.forEach((q, i) => {
       assert.ok(q.x - q.F / 2 >= 0 && q.x + q.F / 2 <= w);
       if (i) assert.ok(q.x - L[i - 1].x >= q.F * 0.99, '重ならない');
       assert.deepEqual(T.dawnHit(q, v), { kind: 'letter', i });
-      assert.equal(T.dawnHit(q, viewAt(w, h, 0.5)).kind, 'sky', 'まだ出ていない字は、空');
+      assert.equal(T.dawnHit(q, viewAt(w, h, 0.5, gold)).kind, 'sky', 'まだ出ていない字は、空');
     });
   });
 
@@ -94,6 +94,9 @@ test('返事の音は、曲の5つの音（ド・レ・ミ・ソ・ラ）だけ�
   let now = 0;
   for (const kind of ['sky', 'sea', 'ship']) for (let i = 0; i < 8; i++) tap.answer({ kind }, { x: 74 + i * 147, y: 700 }, v, (now += 1));
   for (let i = 0; i < 6; i++) tap.answer({ kind: 'letter', i }, { x: 0, y: 0 }, v, (now += 1));
+  const shiny = T.create((list) => heard.push(...list), () => 0, true); // 金の船出
+  for (let i = 0; i < S.GOLD_LETTERS.length; i++) shiny.answer({ kind: 'letter', i }, { x: 0, y: 0 }, v, (now += 1));
+  assert.deepEqual(heard.filter((q) => q[0] === 'bell').slice(-S.GOLD_LETTERS.length).map((q) => q[2].n), S.GOLD_LETTERS);
   const v2 = Object.assign({ night: true, front: true }, v);
   tap.answer({ kind: 'sky' }, { x: 500, y: 200 }, v2, (now += 1));
   tap.answer({ kind: 'sea' }, { x: 500, y: 700 }, v2, (now += 1));
@@ -103,10 +106,11 @@ test('返事の音は、曲の5つの音（ド・レ・ミ・ソ・ラ）だけ�
     assert.ok(after >= 0 && e.g > 0 && e.g <= 1);
     if (e.n !== undefined) assert.ok(five.has(e.n % 12), `${voice} ${e.n}`);
   }
-  for (const row of [T.SKY, T.SEA, S.LETTERS]) for (let i = 1; i < row.length; i++) assert.ok(row[i] > row[i - 1]);
+  for (const row of [T.SKY, T.SEA, S.LETTERS, S.GOLD_LETTERS]) for (let i = 1; i < row.length; i++) assert.ok(row[i] > row[i - 1]);
   // 字は、出てくるときと同じ音
-  const intro = S.build(1180, 820).dawn.filter((e) => e.v === 'bell').map((e) => e.n);
-  assert.deepEqual(intro, S.LETTERS);
+  const intro = (gold) => S.build(1180, 820, gold).dawn.filter((e) => e.v === 'bell').map((e) => e.n);
+  assert.deepEqual(intro(false), S.LETTERS);
+  assert.deepEqual(intro(true), S.GOLD_LETTERS);
 });
 
 test('見送りと花火の役は、どれも返事と音がある。続けてたたいても、決まった高さより上へは行かず、しばらくすると止まる', () => {

@@ -1,6 +1,6 @@
 // エンディング「はたの船出」の通しプレイ（ヘッドレス Chrome で、index.html を file:// のまま開く）。
 // 11本を攻略した記録を先に入れておき、地図に船が来る → 港で帆を上げる → 見送り → 花火 → 夜明け → 地図へ戻る、を通す。
-// 途中で「ちず」ボタンでやめられること、見おわったあとも船が残ってもう一度見られること、記録の残り方も確かめる。約1分半。
+// 途中で「ちず」ボタンでやめられること、見おわったあとも船が残ってもう一度見られること、記録の残り方、11本とも特別なはたのときの「金の船出」も確かめる。約2分。
 //
 // 使い方:
 //   node e2e/ending.play.js <mouse|touch>
@@ -11,6 +11,7 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
+const { say } = require('../js/lang.js'); // 英語で流すとき（english.js）は、画面の字も英語
 const run = require('./run.js');
 
 const mode = process.argv[2];
@@ -60,10 +61,11 @@ run(async (browser) => {
     if (Euclid.screen === 'map') {
       const s = Euclid.islandMapData.ship(innerWidth, innerHeight);
       out.ship = d.ship;
+      out.goldShip = d.goldShip;
       out.at = { x: s.x, y: s.y - s.s * 0.5 };
       out.ready = d.onShip(out.at);
     }
-    if (Euclid.screen === 'ending') Object.assign(out, { scene: d.state.scene, hoist: d.state.rope.hoist, pull: d.state.rope.pull, grip: d.grip(), button: d.button(), buttonShown: d.buttonShown() });
+    if (Euclid.screen === 'ending') Object.assign(out, { gold: d.gold, scene: d.state.scene, hoist: d.state.rope.hoist, pull: d.state.rope.pull, grip: d.grip(), button: d.button(), buttonShown: d.buttonShown() });
     return out;
   });
   const until = async (pred, ms, what) => {
@@ -247,15 +249,53 @@ run(async (browser) => {
     await tap(st.back);
     st = await until((s) => s.screen === 'map', 1000, '地図');
     assert(st.ship === 'home', '見おわったあとは、途中でやめても、帆を張った船のまま');
+    // 金の船出。特別なはたが10本では、ふつうのまま
+    await page.evaluate((keys) => keys.forEach((k) => Euclid.progress.addPerfect(k)), TEN);
+    st = await fromTitle();
+    assert(st.ship === 'home' && !st.goldShip, '特別なはたが10本では、船は金にならない');
+    await tap(st.at);
+    assert(!(await snap()).gold, '特別なはたが10本では、いつものエンディング');
+    await page.evaluate(() => Euclid.progress.addPerfect('pythagoras'));
+    st = await fromTitle();
+    assert(st.goldShip, '11本とも特別なはたになると、地図の船が金になる');
+    await sleep(200); await shot('gold-map');
+    await tap(st.at);
+    st = await snap();
+    assert(st.gold && st.scene === 'lift', '金の船をタップすると、金の船出が始まる');
+    await page.waitForFunction(() => Euclid.current.debug.since() > 2.3, { timeout: 5000, polling: 16 }); await shot('gold-lift');
+    await scene('port', 5000);
+    await sleep(200); await shot('gold-port');
+    for (let i = 0; i < 3; i++) { await pull(); await sleep(450); }
+    assert((await snap()).hoist === 1, '金の船でも、つなを3回引くと帆が上がりきる');
+    await sleep(300); await shot('gold-port-full');
+    await scene('shore', 5000);
+    await passed(1); // 場面が変わったコマでは、まだ役が描かれていない
+    assert((await poke('statue', 0)).face === 1, '金の船出でも、石像をさわると、びっくりする');
+    await passed(4.4); await shot('gold-shore');
+    await scene('night', 12000);
+    await passed(7.6); await shot('gold-night-boss');
+    await passed(13); await shot('gold-night-all');
+    assert(await page.evaluate(() => new Set(Euclid.current.debug.spots().filter((s) => s.kind === 'mark').map((s) => s.i)).size) === 11, '金の船出でも、しるしの花火は11発');
+    await scene('dawn', 9000);
+    await passed(3.8); await shot('gold-dawn');
+    const spelled = await page.evaluate(() => Euclid.endingData.letters(innerWidth, innerHeight, true));
+    for (const q of spelled) await tap(q);
+    assert(spelled.map((q) => q.c).join('') === say('ありがとう') && await page.evaluate((n) => [...Array(n).keys()].every((i) => Euclid.current.debug.tap.letter(i, 1e9).lit < 1e9), spelled.length), `金の船出のさいごの字は「${say('ありがとう')}」で、どの字もさわると光る`);
+    st = await snap();
+    await tap(st.button);
+    st = await until((s) => s.screen === 'map' && s.canvases === 1, 5000, '地図');
+    assert(st.goldShip, '見おわると、金の船のまま地図へ戻る');
     // 記録を消すと、船も消える
     await page.evaluate(() => { document.getElementById('wipe').click(); document.getElementById('askYes').click(); });
     st = await snap();
-    assert(st.ship === null && st.seen.length === 0, '「きろくを けす」で、船も消える');
+    assert(st.ship === null && !st.goldShip && st.seen.length === 0, '「きろくを けす」で、船も消える');
     // 直接開く
     await page.goto(URL + '?game=ending&face=3');
     st = await snap();
     assert(st.screen === 'ending' && st.scene === 'night' && st.backHidden, '?game=ending&face=3 で、花火から始まる');
-    assert(st.seen.length === 0, '?game= では、記録に残さない');
+    assert(st.seen.length === 0 && !st.gold, '?game= では、記録に残さない');
+    await page.goto(URL + '?game=ending&gold=1');
+    assert((await snap()).gold, '?game=ending&gold=1 で、金の船出になる');
 
     const errs = logs.filter((l) => /^error|PAGEERROR/.test(l));
     assert(errs.length === 0, `コンソールにエラーなし${errs.length ? ': ' + errs.join(' / ') : ''}`);
