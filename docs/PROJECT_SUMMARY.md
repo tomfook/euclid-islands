@@ -144,3 +144,4 @@ project:
 - `GAME_PLANS.md` - 作る前に決めた企画（ボス3本の方針と、攻略の決まり）
 - `LEARNINGS.md` - Project-specific lessons
 - `NEXT_STEPS.md` - 次にやること、先送りしたこと
+- [`TABLET_CHECK.md`](./TABLET_CHECK.md) - 実機での確認表（見ること・結果・日付）

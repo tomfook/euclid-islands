@@ -19,7 +19,7 @@
 
 ## Next Steps
 
-1. タブレット実機で11本と、地図のとびらが開くところ、エンディングを確かめる（残件は `docs/NEXT_STEPS.md`）
+1. タブレット実機で11本と、地図のとびらが開くところ、エンディングを確かめる（見ることと結果は `docs/TABLET_CHECK.md`、残件は `docs/NEXT_STEPS.md`）
 2. When you reach a stopping point, record learnings with `/kaizen-reflect-learning`
 
 ## Run and Test
@@ -55,6 +55,7 @@
 - **[docs/GAME_PLANS.md](./docs/GAME_PLANS.md)** — 作る前に決めた企画（ボス3本の方針と、攻略の決まり）
 - **[docs/LEARNINGS.md](./docs/LEARNINGS.md)** — Project-specific lessons (failures, constraints, pitfalls)
 - **[docs/NEXT_STEPS.md](./docs/NEXT_STEPS.md)** — 次にやること、先送りしたこと
+- **[docs/TABLET_CHECK.md](./docs/TABLET_CHECK.md)** — 実機での確認表（見ること・結果・日付）
 
 ### Knowledge Base
 - **[knowledge/meta/INDEX.md](./knowledge/meta/INDEX.md)** — Find documents by what you want to do
