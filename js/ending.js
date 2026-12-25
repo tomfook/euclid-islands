@@ -11,6 +11,8 @@
 //   - 音は ending-sound.js（楽譜は ending-score.js）。みんなのはねる動きと花火は、曲の拍に合わせる（ending-data.js の BEAT）
 //   - 空・海・島の景色は ending-scene.js（描きためた絵を写す）。船・石像・灯台は ending-art.js
 //   - 飾り（紙ふぶき・風船・イルカ・火の粉）は ending-fx.js。石像の顔と、「ちず」・音のボタンにかからないようにする
+//   - 11本とも特別なはたなら、金の船出になる（ending-data.js の golden。飾りは ending-gold.js）。はたの星がそろった瞬間に、船が金に変わる。
+//     帆のもようは金にしない。花火は11発のまま。長さも曲も、ふつうのときと同じ
 //   - 画面が遅い端末では、絵を2段まで軽くする（light）
 //   - 途中で「ちず」ボタンを押せば、いつでもやめられる
 //
@@ -25,6 +27,7 @@
   const pics = Euclid.scenery;
   const land = Euclid.endingScene;
   const touch = Euclid.endingTap;
+  const shine = Euclid.endingGold;
 
   const TAU = Math.PI * 2;
   const LIFT = data.LIFT, PORT = data.PORT, FIRE = data.FIRE, DAWN = data.DAWN, SHIP = data.SHIP;
@@ -44,7 +47,7 @@
   function easeOutBack(t) { return t <= 0 ? 0 : Euclid.games.treasureMap.art.easeOutBack(Math.min(1, t)); }
   function seeded(s) { return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
 
-  // options: still: 船をのぞいた地図の絵（canvas。あれば lift から始まる）、again: 前に見た（地図の船が、もう帆を張っている）、
+  // options: perfect: 特別なはたの立ったゲームの列、still: 船をのぞいた地図の絵（canvas。あれば lift から始まる）、again: 前に見た（地図の船が、もう帆を張っている）、
   //   face: 1 港・2 見送り・3 花火から始める、onSeen: 夜明けまで見たとき、onArrive・onGone: 地図への切りかえ、sound: 音（endingSound.create の返り値。無ければ、だまって進む）
   function create(canvas, options) {
     options = options || {};
@@ -54,6 +57,7 @@
     const view = { w: 1, h: 1, dpr: 1 };
     // rope: 帆とつな（ending-data.js の pullTo）。grab: つなをつかんだ指。upAt: 帆が上がりきった時刻。goneAt: さいごのボタンを押した時刻
     const perfect = options.perfect || [];
+    const gold = data.golden(perfect); // 金の船出か（11本とも特別なはたのとき）
     const sound = options.sound || { tick: function () {}, cue: function () {}, stop: function () {} }; // 音（ending-sound.js）。無くても動く
     const state = { scene: null, at: 0, prev: null, rope: { hoist: 0, pull: 0 }, grab: null, touchedAt: 0, upAt: null, jolts: [], pressed: false, goneAt: null, gone: false };
     const sky = document.createElement('canvas'); // 花火だけを描く紙（海にも映す）
@@ -67,7 +71,7 @@
     let lastTs = null;
     let activePointer = null;
     let rafId = 0;
-    const tap = touch.create(function (list) { sound.cue('tap', list); }); // さわった所の返事
+    const tap = touch.create(function (list) { sound.cue('tap', list); }, null, gold); // さわった所の返事
     let spots = []; // いまの画面で、さわれる役の場所（描いた所をそのまま使う。手前ほど うしろに入る）
     const fingers = new Map(); // 見送り・花火・夜明けでさわっている指ごとの、さいごに返事をした所 { x, y, key }
 
@@ -147,8 +151,9 @@
 
     // p: { x, y, s }、o: ending-art.js の ship に渡す、ほかの値
     function drawShip(p, o) {
-      const b = Object.assign({ x: p.x, y: p.y + bob(p.s), s: p.s, hoist: 1, flag: function () { return 1; }, star: function (i) { return perfect.indexOf(data.KEYS[i]) >= 0; }, tilt: rock(), time: now }, o);
+      const b = Object.assign({ x: p.x, y: p.y + bob(p.s), s: p.s, hoist: 1, flag: function () { return 1; }, star: function (i) { return perfect.indexOf(data.KEYS[i]) >= 0; }, tilt: rock(), time: now, gold: gold ? 1 : 0 }, o);
       art.ship(ctx, b);
+      if (b.gold > 0) shine.glitter(ctx, b, now, b.gold);
       return b;
     }
 
@@ -163,7 +168,11 @@
       paste(options.still, 1);
       layer(smooth((t - 0.9) / 1.1), function () { paintPort(); });
       const old = options.again ? 1 - smooth(t / 0.5) : 0; // 前に張った帆と、はたは、いちどしまう
-      const b = drawShip(data.liftShip(w, h, t), {
+      const turn = arrive(data.KEYS.length - 1) - 0.15; // 金になりはじめる時刻（11この星の光が、そろったとき）
+      const lp = data.liftShip(w, h, t);
+      if (gold) shine.fountain(ctx, lp.x, lp.y - lp.s * 0.9, t - turn - 0.2, lp.s * 2.3, light ? 14 : 24, 9, 1.8); // 船のうしろ（はたと子どもの顔を、かくさない）
+      const b = drawShip(lp, {
+        gold: gold ? Math.max(old, smooth((t - turn) / 0.75)) : 0,
         hoist: old,
         flag: function (i) { return Math.max(old, easeOutBack((t - arrive(i)) / 0.35)); },
         hot: function (i) { return t < arrive(i) ? 0 : clamp01(1 - (t - arrive(i)) / 0.5); },
@@ -176,6 +185,7 @@
         for (let j = 9; j >= 0; j--) { // 光の尾
           const e = smooth(k - j * 0.03), x = mix(f.x + f.w / 2, to.x, e), y = mix(f.y + f.h / 2, to.y, e) - Math.sin(Math.PI * e) * h * 0.16;
           fx.light(ctx, x, y, 40 - j * 3, '255,226,110', 1 - j * 0.09);
+          if (gold && !j) shine.star(ctx, x, y, 17, t * 5, 1); // 特別なはたの、金の星
           if (j % 3 === 1) fx.twinkle(ctx, x + Math.sin(j * 5 + i) * 12, y + Math.cos(j * 3 + i) * 12, 9 - j * 0.6, '255,255,235', 0.9 - j * 0.08);
         }
       });
@@ -215,7 +225,7 @@
         const a = Math.min(1, up / 0.2) * clamp01((PORT.END + 0.6 - up) / 1.6), cy = p.y - s * 1.05; // 帆が上がりきった。うしろから光がさす
         [[0, h * 0.56, 0.72], [h * 0.56, h * 0.44, 0.34]].forEach(function (q) { // 海の上では、うすくする
           ctx.save(); ctx.beginPath(); ctx.rect(0, q[0], w, q[1]); ctx.clip();
-          fx.rays(ctx, x, cy, Math.max(w, h) * 0.75 * smooth(up / 0.35), 16, up * 0.35, '255,250,205', q[2] * a);
+          fx.rays(ctx, x, cy, Math.max(w, h) * 0.75 * smooth(up / 0.35), 16, up * 0.35, gold ? '255,222,110' : '255,250,205', q[2] * a * (gold ? 1.25 : 1));
           ctx.restore();
         });
         glow(ctx, x, cy, s * 2.5 * (1 + 0.25 * Math.max(0, 1 - up / 0.5)), '255,246,180', 0.75 * a);
@@ -225,6 +235,7 @@
       const jolt = state.jolts.reduce(function (sum, q) { return sum + Math.sin((now - q) * 20) * 0.012 * (1 - (now - q) / 0.5); }, 0);
       const o = { hoist: state.rope.hoist, wave: true, tilt: rock() * (up < 0 ? 0.4 : 1) + jolt - 0.03 * smooth(up) };
       if (up < 0.35) o.pull = state.rope.pull;
+      if (up >= 0 && gold) [0, PORT.GO].forEach(function (q, i) { shine.fountain(ctx, x, p.y - s * 1.2, up - q, s * 2.7, light ? 14 : 24, 40 + i, 2.2); }); // 船のうしろ
       if (up >= 0) drawFlock(up, p, s);
       drawShip({ x: x, y: p.y, s: s }, o);
       if (state.rope.hoist > 0 && up < 0) { // 上がっていく帆の、上のふちがきらめく
@@ -234,7 +245,7 @@
       if (up >= 0) { // 紙ふぶき。上がりきったときと、船が動きだすときの2回
         const z = s * 0.115;
         [[0, 0.02, 0.84, -1.05], [0, 0.98, 0.84, -2.1], [PORT.GO, 0.02, 0.9, -1.2], [PORT.GO, 0.98, 0.9, -1.95]].forEach(function (q, i) {
-          fx.confetti(ctx, w * q[1], h * q[2], up - q[0], { n: 100, seed: 21 + i * 13, ang: q[3], spread: 0.9, power: h * 1.05, size: z, life: 3.6 });
+          fx.confetti(ctx, w * q[1], h * q[2], up - q[0], { n: 100, seed: 21 + i * 13, ang: q[3], spread: 0.9, power: h * 1.05, size: z, life: 3.6, gold: gold });
         });
         for (let i = 0; i < 3; i++) if (run > 0) fx.splash(ctx, x + s * 1.1, p.y + s * 0.3, s * 0.55, ((run * 1.4 + i / 3) % 1) * 0.5); // へさきの しぶき
       }
@@ -291,10 +302,11 @@
 
     // 島。円の島には、石像が立つ。水に映る島は、同じ大きさで上下に返す。light: 'dusk' 夕方 / 'dawn' 朝
     // pose: さわられた石像の { face: 顔, y: はねた高さ, q: つぶれ }（省ける）
-    function drawIsland(i, s, look, shut, light, pose) {
+    // shiny: 石像の、金になった こさ（0〜1）
+    function drawIsland(i, s, look, shut, light, pose, shiny) {
       pose = pose || { face: 0, y: 0, q: 0 };
       const one = function () {
-        if (i === 0) at(s * data.STATUE.x, s * (data.STATUE.feet - pose.y), function () { ctx.scale(1 + pose.q, 1 - pose.q); art.statue(ctx, s * data.STATUE.tall, look, pose.face ? [false, false] : shut, light === 'dusk' ? land.DUSK_LIGHT : land.DAWN_LIGHT, pose.face); });
+        if (i === 0) at(s * data.STATUE.x, s * (data.STATUE.feet - pose.y), function () { ctx.scale(1 + pose.q, 1 - pose.q); art.statue(ctx, s * data.STATUE.tall, look, pose.face ? [false, false] : shut, light === 'dusk' ? land.DUSK_LIGHT : land.DAWN_LIGHT, pose.face, shiny || 0); });
         land.island(ctx, i, s, light);
       };
       ctx.save();
@@ -320,11 +332,12 @@
       ctx.translate(-S.cam, 0);
       // 石像は、目で船を追い、船が通りすぎると片目をつぶる
       const eye = Math.atan2(S.ship.y - (y - s * 1.1), sx - X[0]), blink = t % 3.7 < 0.13, w0 = data.winkAt(view.w, view.h), wink = t > w0 && t < w0 + data.WINK;
+      const gilt = data.passAt(view.w, view.h, 0) - 0.1; // 金の船が前を通ると、石像も金になる（ending-score.js の gild と同じ時刻）
       const old = tap.act('statue', 0, now), wobble = old.t < 0.6 ? 0.1 * Math.sin(old.t * 21) * (1 - old.t / 0.6) : 0;
       tap.drawSky(ctx, view.w, view.h, now, light); // 島のうしろ
       tap.drawSea(ctx, 0, y, now);
       X.forEach(function (x, i) {
-        at(x, y, function () { drawIsland(i, s, { x: Math.cos(eye), y: Math.sin(eye) }, [blink, blink || wink], 'dusk', { face: old.face, y: old.y, q: wobble }); });
+        at(x, y, function () { drawIsland(i, s, { x: Math.cos(eye), y: Math.sin(eye) }, [blink, blink || wink], 'dusk', { face: old.face, y: old.y, q: wobble }, gold ? smooth((t - gilt) / 0.7) : 0); });
         spot('isle', i, x - s * 0.03, y - s * 0.28, s * 0.92, s * 0.48, { s: s, top: i ? -view.h : y - s * 0.85 }); // top: とばす葉の上のはし（円の島では、石像のひげの下）
       });
       spot('statue', 0, X[0] + s * data.STATUE.x, y + s * (data.STATUE.feet - data.STATUE.tall * 0.5), s * 0.28, s * 0.38);
@@ -369,7 +382,7 @@
       // 船が前を通ると、島から紙ふぶきと風船が上がる
       X.forEach(function (x, i) {
         const a = t - data.passAt(view.w, view.h, i) + 0.6, r = s * 0.105;
-        [-0.75, 0.75].forEach(function (m, j) { fx.confetti(ctx, x + s * m, y, a, { n: 34, seed: 5 + i * 7 + j, ang: -Math.PI / 2 + m * (i ? -0.35 : 0.75), spread: i ? 0.7 : 0.5, /* 円の島では外へ開いて、石像の顔をかくさない */ power: s * 2.1, size: s * 0.085, life: 3 }); });
+        [-0.75, 0.75].forEach(function (m, j) { fx.confetti(ctx, x + s * m, y, a, { n: 34, seed: 5 + i * 7 + j, ang: -Math.PI / 2 + m * (i ? -0.35 : 0.75), spread: i ? 0.7 : 0.5, /* 円の島では外へ開いて、石像の顔をかくさない */ power: s * 2.1, size: s * 0.085, life: 3, gold: gold }); });
         for (let j = 0; j < 9; j++) {
           const u = a - 0.1 - j * 0.13;
           if (u < 0) continue;
@@ -377,7 +390,8 @@
           if (i === 0) bx = bx < 0 ? -0.42 + bx * 0.7 : 0.38 + bx * 0.7;
           if (tap.act('balloon', i * 9 + j, now).on) continue; // さわると、われる
           const px = x + s * bx + Math.sin(u * 1.6 + j) * s * 0.07, py = y - s * 0.1 - u * s * (0.5 + 0.045 * ((j * 4) % 7)) - u * u * s * 0.05;
-          fx.balloon(ctx, px, py, r * easeOutBack(u / 0.35), fx.COLORS[(j + i * 2) % 6], now + j);
+          fx.balloon(ctx, px, py, r * easeOutBack(u / 0.35), gold && j % 2 === 0 ? '#ffcb2e' : fx.COLORS[(j + i * 2) % 6], now + j);
+          if (gold && j % 2 === 0) shine.star(ctx, px, py, r * 0.42 * easeOutBack(u / 0.35), 0, 1);
           if (u > 0.2) spot('balloon', i * 9 + j, px, py, r * 1.15, r * 1.35, { s: i ? s * 0.42 : touch.scraps(Math.abs(px - x - s * data.STATUE.x), s) });
         }
       });
@@ -386,11 +400,13 @@
       [[1.75, 0, 0.79], [2.75, 1, 0.83], [-1.9, 0.5, 0.8]].forEach(function (q) {
         const n = beat / 3 + q[1] / 3, u = ((n % 1) * 3) / 2.1; // 3拍のうち2拍と少し、水の上
         const jump = (Math.floor(n) * 3 - q[1]) * data.BEAT.SHORE, mid = data.shore(view.w, view.h, jump + data.BEAT.SHORE).ship.x;
-        fx.leap(ctx, mid + q[0] * S.ship.s, view.h * q[2], ds, ds * 3, ds * 1.5, u);
+        fx.leap(ctx, mid + q[0] * S.ship.s, view.h * q[2], ds, ds * 3, ds * 1.5, u, gold);
       });
+      if (gold) shine.sea(ctx, S.world, S.horizon + view.h * 0.1, view.h, now, 34, 0.8);
       const kid = tap.ship(now), line = S.ship.y + S.ship.s * 0.33;
       tap.drawSea(ctx, y, line, now);
       drawWake(S.ship);
+      if (gold) shine.trail(ctx, S.ship, now, light ? 22 : 44);
       drawShip({ x: S.ship.x, y: S.ship.y + S.ship.s * kid.dip, s: S.ship.s }, { wave: true, tilt: rock() + Math.sin(Math.PI * beat) * 0.02, cheer: kid.cheer, jump: kid.jump });
       tap.drawSea(ctx, line, view.h * 2, now);
       tap.drawFront(ctx, view.w, view.h, now);
@@ -472,6 +488,7 @@
       skyCtx.globalCompositeOperation = 'lighter';
       ctx = skyCtx;
       data.ORDER.forEach(function (key, i) { drawFire(key, i, t); });
+      if (gold) shine.rain(ctx, w, hz, t - FIRE.ALL - 0.35, light ? 60 : 130, FIRE.END + data.FADE - FIRE.ALL - 0.35);
       tap.drawSparks(ctx, w, h, now, light);
       ctx = out;
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, hz); ctx.clip(); // 花火は遠くの空なので、海の手前には出ない
@@ -487,6 +504,7 @@
       reflect(hz);
       land.waves(ctx, w, hz + h * 0.05, h, now, 26, 5, '170, 208, 250', 0.26);
       drawSea(hz, ship);
+      if (gold) { shine.sea(ctx, w, hz + h * 0.05, h, now, 60, smooth((t - FIRE.ALL) / 1.5)); if (t < FIRE.GONE) shine.trail(ctx, ship, now, light ? 20 : 40); }
       const beat = (t - data.BEAT.FIRST_OPEN) / data.BEAT.NIGHT, joy = t > FIRE.ALL ? 0.022 : 0.01; // 小船も、拍に合わせてはねる
       BOATS.forEach(function (q, i) {
         const r = Math.min(h * 0.032, w * 0.045), x = q[0] * w, y = q[1] * h, A = tap.act('boat', i, now);
@@ -543,10 +561,14 @@
       glow(ctx, cx, cy, r * 1.45, col, 0.24 * lit);
       fx.burst(ctx, B.x, B.y, a, B.r * (boss ? 1.75 : 1.7), thin(boss ? 130 : 70), i + 1, cols, boss ? 1.8 : 1.25);
       if (boss) fx.burst(ctx, B.x, B.y, a - 0.16, B.r * 0.9, thin(50), i + 30, [cols[1]], 1.2); // ボスは二重
+      if (gold) { // 1発ずつに、金の輪と、金のしだれ柳がつく
+        fx.burst(ctx, B.x, B.y, a - 0.1, B.r * (boss ? 2.3 : 2.1), thin(boss ? 60 : 36), i + 140, ['255,206,84', '255,244,190'], boss ? 1.7 : 1.35);
+        fx.willow(ctx, B.x, B.y, a - 0.12, B.r * (boss ? 1.6 : 1.45), thin(boss ? 34 : 20), i + 170, boss ? 2.2 : 1.7, true);
+      }
       const fin = t - FIRE.ALL;
       if (fin >= 0) {
         fx.burst(ctx, p.x, p.y, fin, p.r * (boss ? 3 : 2.6), thin(boss ? 56 : 34), i + 90, [col], 1.3);
-        fx.willow(ctx, p.x, p.y, fin, p.r * (boss ? 3.2 : 2.9), thin(boss ? 44 : 26), i + 60, 3);
+        fx.willow(ctx, p.x, p.y, fin, p.r * (boss ? 3.2 : 2.9) * (gold ? 1.35 : 1), thin(boss ? 44 : 26) * (gold ? 1.5 : 1) | 0, i + 60, gold ? 4 : 3, gold);
         if (fin < 0.5) glow(ctx, p.x, p.y, p.r * 3.2, col, 0.4 * (1 - fin / 0.5));
       }
       const pop = fin > 0 && fin < 0.6 ? 0.12 * Math.sin((fin / 0.6) * Math.PI) : 0.16 * again, R = r * grow * (1 + pop), dot = r * 0.085 + 1.4;
@@ -569,7 +591,7 @@
 
     function drawDawn() {
       const t = since(), w = view.w, h = view.h, I = data.dawnIslands(w, h, t), hz = I.y;
-      backdrop('dawnEarly', 'dawn', smooth(t / 3));
+      backdrop('dawnEarly', gold ? 'dawnGold' : 'dawn', smooth(t / 3));
       // のぼる日
       const sun = Math.min(h * 0.085, w * 0.13), rise = smooth(t / 4);
       ctx.save();
@@ -583,7 +605,7 @@
       pics.disc(ctx, w * 0.5, hz + sun * (1 - rise), sun, pics.rad(ctx, w * 0.5, hz + sun * (1 - rise), 0, sun, ['#fffff4', '#fffbe0', '#fff1b4']));
       ctx.restore();
       tap.drawSky(ctx, w, h, now, light); // 島・字・船のうしろ
-      I.xs.forEach(function (x, i) { at(x, hz + 2, function () { drawIsland(i, I.s, { x: -0.7, y: 0.6 }, [false, false], 'dawn'); }); });
+      I.xs.forEach(function (x, i) { at(x, hz + 2, function () { drawIsland(i, I.s, { x: -0.7, y: 0.6 }, [false, false], 'dawn', null, gold ? 1 : 0); }); });
       land.waves(ctx, w, hz + 14, h, now, 24, 3, '255, 255, 255', 0.5);
       const rnd = fx.seeded(19);
       for (let i = 0; i < 60; i++) { // 海にのびる、光の道
@@ -600,16 +622,18 @@
         const u = ((now - state.at) * 0.045 + 0.1) % 1.3, k = i - 3;
         at(w * (u - 0.1) - Math.abs(k) * w * 0.032, h * 0.36 + k * h * 0.022 + Math.sin(now * 1.3 + i) * 4, function () { Euclid.games.water.drawGull(ctx, Math.min(w, h) * 0.036, Math.sin(now * 8 + i), false); });
       }
+      if (gold) shine.sea(ctx, w, hz + 10, h, now, 60, rise);
       const D = data.dawnShip(w, h, t), beat = (t - DAWN.TEXT) / data.BEAT.NIGHT;
       [[2.3, 0, 0.79], [4.3, 2.2, 0.86]].forEach(function (q) { // イルカ（4拍に1回）
-        if (t > 0.6 && D.x + D.s * q[0] < w * 0.8) fx.leap(ctx, D.x + D.s * q[0], h * q[2], D.s * 0.5, D.s * 1.4, D.s * 0.75, ((((beat - q[1]) % 4) + 4) % 4) / 1.7);
+        if (t > 0.6 && D.x + D.s * q[0] < w * 0.8) fx.leap(ctx, D.x + D.s * q[0], h * q[2], D.s * 0.5, D.s * 1.4, D.s * 0.75, ((((beat - q[1]) % 4) + 4) % 4) / 1.7, gold);
       });
       const kid = tap.ship(now), line = D.y + D.s * 0.33;
       tap.drawSea(ctx, 0, line, now);
       drawWake(D);
+      if (gold) shine.trail(ctx, D, now, light ? 20 : 40);
       drawShip({ x: D.x, y: D.y + D.s * kid.dip, s: D.s }, { wave: true, cheer: kid.cheer, jump: kid.jump });
       tap.drawSea(ctx, line, h * 2, now);
-      fx.drift(ctx, w, h, now, 46, Math.min(w, h) * 0.014, smooth((t - 1.2) / 1.5));
+      fx.drift(ctx, w, h, now, gold ? 64 : 46, Math.min(w, h) * (gold ? 0.017 : 0.014), smooth((t - 1.2) / 1.5), gold);
       drawLetters(t);
       if (t < DAWN.BUTTON) return;
       const b = data.button(w, h), z = easeOutBack((t - DAWN.BUTTON) / 0.4) * (state.pressed ? 0.92 : 1 + 0.04 * Math.sin(now * 4));
@@ -628,7 +652,7 @@
         ctx.translate(L.x, L.y + (Math.sin(now * 2.2 + i * 0.7) * 0.045 + hop.y) * F);
         ctx.rotate(hop.y * (i % 2 ? 0.45 : -0.45));
         ctx.scale(k * (1 + hop.v * 0.018), k * (1 - hop.v * 0.018)); // さわられて上がるときは細長く、下りるときは平たく
-        art.put(ctx, 'letter' + c, F, [-0.75, -0.75, 1.5, 1.55], function (g, z) { pics.letter(g, c, z, { dark: '#9a3a10', mid: '#ee7a2a' }); }, F * view.dpr);
+        art.put(ctx, (gold ? 'gold' : 'letter') + c, F, [-0.75, -0.75, 1.5, 1.55], function (g, z) { pics.letter(g, c, z, gold ? { dark: '#7a1f12', mid: '#d3261f', face: [[0, '#fffbe0'], [0.42, '#ffe36a'], [0.5, '#f4ae14'], [0.6, '#ffd23f'], [1, '#fff3a6']] } : { dark: '#9a3a10', mid: '#ee7a2a' }); }, F * view.dpr);
         ctx.restore();
         [a, hop.lit].forEach(function (s) { fx.burst(ctx, L.x, L.y, s, F * 0.95, 18, i + 80, ['255,225,110', '255,255,255'], 0.6); });
       });
@@ -653,7 +677,7 @@
     // 先の場面の景色を、動きの少ないあいだに1つずつ描きためておく（場面の始まりで止まらないように）
     function ready() {
       if (now - readied < 0.2) return false;
-      const when = state.scene === 'port' && state.upAt === null && state.grab === null ? 'port' : state.scene === 'night' && since() > FIRE.GONE ? 'dawn' : null;
+      const when = state.scene === 'port' && state.upAt === null && state.grab === null ? 'port' : state.scene === 'night' && since() > FIRE.GONE ? (gold ? 'dawnGold' : 'dawn') : null;
       if (!when || !place.prepare(when)) return false;
       readied = now;
       return true;
@@ -796,7 +820,7 @@
       },
       // 動作確認用の窓。遊びのロジックからは使わない
       debug: {
-        state: state, view: view, light: function () { return light; }, since: since, grip: grip, buttonShown: buttonShown,
+        gold: gold, state: state, view: view, light: function () { return light; }, since: since, grip: grip, buttonShown: buttonShown,
         button: function () { return data.button(view.w, view.h); },
         go: go, tap: tap, look: look, spots: function () { return spots; },
       },

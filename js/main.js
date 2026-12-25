@@ -12,7 +12,7 @@
 //   ?game=pythagoras 大きな帆（引き継ぎ書の「切って貼ってピタゴラス」。形の島のボス）
 //   ?game=shoot     ふたつの灯台（引き継ぎ書の「シュート角度」。円の島のボス）
 //   ?game=rail      合わせ鏡と 三つ子の竜（引き継ぎ書の「線路つなぎ」。鏡の島のボス）
-//   ?game=ending    エンディング「はたの船出」。&face=2 で見送りから、&face=3 で花火から始まる
+//   ?game=ending    エンディング「はたの船出」。&face=2 で見送りから、&face=3 で花火から始まる。&gold=1 で、金の船出になる（11本とも特別なはたのとき）
 //
 // 攻略の記録（js/progress.js）:
 //   - ゲームは、さいごの面のさいごの問題が解けた瞬間に options.onClear を呼ぶ。地図から入ったときだけ、記録に残す（?game= では残さない）
@@ -23,6 +23,7 @@
 //   - ボスのとびらが開く動きは、開いているのに、まだ見せていないボスだけ、地図を開いたときに1回見せる（見せたことも記録に残す。
 //     記録を消すと、これも消える）
 //   - 11本を全部攻略すると、地図にエンディングの船が来る。来る動きを見せたこと（'ship'）と、夜明けまで見たこと（'sail'）も記録に残す
+//   - 11本とも特別なはたになると、見おわったあとの船とエンディングが金になる（ending-data.js の golden）
 //
 // 切りかえの決まり:
 //   - 切りかえるたびに canvas を作り直す（前の画面がつかんだ指や、描画の設定を残さない）
@@ -126,10 +127,10 @@
     const ending = root.Euclid.games.ending;
     const opts = fromMap
       ? { still: root.Euclid.current.still(), perfect: progress.perfects(), again: progress.endingSeen().indexOf('sail') >= 0, onSeen: function () { progress.seeEnding('sail'); }, onArrive: leaveToMap, onGone: dropLeaving }
-      : { face: options.face };
+      : { face: options.face, perfect: params.get('gold') === '1' ? root.Euclid.endingData.KEYS.slice() : [] };
     if (root.Euclid.current) root.Euclid.current.destroy();
     // 船をタップした指の処理の中で作る（あとから作ると、音を鳴らせないブラウザがある）
-    sound = opts.sound = root.Euclid.endingSound.create({ muted: progress.muted(), size: [root.innerWidth, root.innerHeight] });
+    sound = opts.sound = root.Euclid.endingSound.create({ muted: progress.muted(), size: [root.innerWidth, root.innerHeight], gold: root.Euclid.endingData.golden(opts.perfect) });
     root.Euclid.endingLastSound = sound; // 動作確認用
     const canvas = freshCanvas();
     root.Euclid.screen = 'ending';
