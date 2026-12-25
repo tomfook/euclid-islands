@@ -13,7 +13,7 @@ const SEEDS = Array.from({ length: 600 }, (_, i) => rng(i + 1));
 const rot = (q, pv, a) => { const dx = q[0] - pv[0], dy = q[1] - pv[1]; return [pv[0] + dx * Math.cos(a) - dy * Math.sin(a), pv[1] + dx * Math.sin(a) + dy * Math.cos(a)]; };
 const near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-9;
 const area = (poly) => Math.abs(poly.reduce((s, p, i) => { const q = poly[(i + 1) % poly.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
-const ALL_PAIRS = L.FACE1_GROUPS.flat().concat(L.FACE2_SAILS.map(([c, a]) => [a, Math.round(Math.sqrt(c * c - a * a))])).concat([[3, 4], [4, 3], [6, 8], [8, 6]]);
+const ALL_PAIRS = L.FACE1_GROUPS.flat().concat(L.FACE2_GROUPS.flat().map(([c, a]) => [a, Math.round(Math.sqrt(c * c - a * a))])).concat([[3, 4], [4, 3], [6, 8], [8, 6]]);
 
 test('切ったかけらの広さを合わせると、2まいの布の広さ', () => {
   for (const [a, b] of ALL_PAIRS) {
@@ -75,7 +75,7 @@ test('面1: 4問は、組ごとに1つずつ。正解は「左はしから右の
 test('面2: 選ぶ布は4まいで、答えと「1辺の差」の布が入る。ぴったりは答えだけ', () => {
   for (const r of SEEDS) {
     const set = L.buildFace2(r);
-    assert.equal(set.length, L.FACE2_SAILS.length);
+    assert.equal(set.length, L.FACE2_GROUPS.flat().length);
     for (const q of set) {
       assert.equal(q.a * q.a + q.b * q.b, q.c * q.c);
       assert.equal(new Set(q.options).size, 4);
@@ -87,6 +87,18 @@ test('面2: 選ぶ布は4まいで、答えと「1辺の差」の布が入る。
       assert.ok(Math.min(...q.options) >= 1);
     }
   }
+});
+
+test('面2: 帆が5の2問のあとに、帆が10の2問。組の中の順番は変わる', () => {
+  const orders = new Set();
+  for (const r of SEEDS) {
+    const set = L.buildFace2(r);
+    assert.deepEqual(set.map((q) => q.c), [5, 5, 10, 10]);
+    assert.deepEqual(set.slice(0, 2).map((q) => q.a).sort(), [3, 4]);
+    assert.deepEqual(set.slice(2).map((q) => q.a).sort(), [6, 8]);
+    orders.add(set.map((q) => q.a).join());
+  }
+  assert.equal(orders.size, 4);
 });
 
 test('面2: 答えが並びの何番めかが、かたよらない', () => {
