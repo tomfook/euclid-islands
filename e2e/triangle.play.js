@@ -5,6 +5,7 @@
 //
 // 環境変数:
 //   CHROME_PATH  Chrome の実行ファイル（既定: /usr/bin/google-chrome）
+//   E2E_SIZE     画面の大きさ（例: 844x390。既定は mouse が 1280x800、touch が 820x1180）
 //   E2E_SHOTS    スクリーンショットを保存するディレクトリ（指定したときだけ撮る。撮ったら開いて見ること）
 //
 // ゲームの状態は、ゲームが出している動作確認用の窓（Euclid.current.debug）から読む。
@@ -20,6 +21,7 @@ if (mode !== 'mouse' && mode !== 'touch') {
 }
 const seed = process.argv[3] || (mode === 'mouse' ? 5 : 9);
 const URL = 'file://' + path.resolve(__dirname, '../index.html') + '?game=triangle&seed=' + seed;
+const size = (process.env.E2E_SIZE || (mode === 'touch' ? '820x1180' : '1280x800')).split('x').map(Number);
 const shotsDir = process.env.E2E_SHOTS || '';
 if (shotsDir) fs.mkdirSync(shotsDir, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -30,8 +32,8 @@ run(async (browser) => {
   const logs = [];
   page.on('console', (m) => logs.push(m.type() + ': ' + m.text()));
   page.on('pageerror', (e) => logs.push('PAGEERROR: ' + e.message));
-  if (mode === 'touch') await page.setViewport({ width: 820, height: 1180, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
-  else await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
+  if (mode === 'touch') await page.setViewport({ width: size[0], height: size[1], deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  else await page.setViewport({ width: size[0], height: size[1], deviceScaleFactor: 1 });
   await page.goto(URL);
   await sleep(300);
   await page.evaluate(() => { window.__cancels = 0; document.getElementById('stage').addEventListener('pointercancel', () => window.__cancels++); });
@@ -59,7 +61,7 @@ run(async (browser) => {
       nextReady: !!d.nextReady(), next: d.nextButton(), buttons: d.predictButtons(), stars: s.stars.slice(),
       ids: s.ids.slice(), lens: s.stickLens.slice(), tries: s.tries.map((t) => ({ base: t.base, kind: t.kind, gap: t.gap })),
       compareReady: d.compareReady(), compareButton: d.compareButton(), comparing: s.compareAt >= 0,
-      numbers: !!s.showNumbers, canRearrange: d.canRearrange(), rearrangeButton: d.rearrangeButton(), rearrangeVisible: d.rearrangeVisible(),
+      numbers: !!s.showNumbers, canRearrange: d.canRearrange(), rearrangeButton: d.rearrangeButton(), rearrangeVisible: d.rearrangeVisible(), tryBoxes: s.tries.map((t, i) => d.tryBox(i)), thick: d.thick(),
       scale: d.view.scale, knobR: d.knobR(), demo: !!s.demo, cancels: window.__cancels,
     };
   });
@@ -106,15 +108,26 @@ run(async (browser) => {
     assert(h.text.includes(word) && h.top >= h.bottom - 1e-6, `${name}: 上の説明が、いまの場面の文（${word}）で、棒の動く場所と重ならない`);
   };
 
+  // ボタンと、ためした結果の札が、組んだ形の棒からはなれている。far: はなす きょり（目もり）
+  const checkClear = (st, name, far) => {
+    const on = [];
+    [[st.A, st.B], [st.A, st.elbow], [st.elbow, st.end]].forEach(([p, q]) => { for (let k = 0; k <= 60; k++) on.push({ x: p.x + (q.x - p.x) * k / 60, y: p.y + (q.y - p.y) * k / 60 }); });
+    const near = (f) => Math.min(...on.map(f)) - st.thick / 2;
+    const buttons = st.buttons.concat(st.rearrangeVisible ? st.rearrangeButton : [], st.result ? st.compareButton : []);
+    const gap = Math.min(...buttons.map((b) => near((p) => Math.hypot(p.x - b.x, p.y - b.y) - b.r)));
+    const box = st.tryBoxes.length ? Math.min(...st.tryBoxes.map((b) => near((p) => Math.hypot(Math.max(b.x - p.x, 0, p.x - b.x - b.w), Math.max(b.y - p.y, 0, p.y - b.y - b.h))))) : Infinity;
+    assert(gap > st.scale * far && box > 0, `${name}: ボタンと結果の札は、棒に重ならない（ボタンまで ${gap.toFixed(0)}px、札まで ${box.toFixed(0)}px）`);
+  };
+
   const predictAndWait = async (value, name) => {
     let st = await until((s) => !s.title && s.phase === 'predict');
     if (st.face === 0) {
       assert(st.rearrangeVisible && st.numbers, `${name}: 面1では、つなぎかえのボタンが組の始めから出ている。数字も出る`);
-      assert(st.rearrangeButton.y - st.rearrangeButton.r - st.B.y > st.scale * 1.5, `${name}: つなぎかえのボタンは、土台の棒から1.5目もり以上はなれている`);
     } else {
       assert(!st.rearrangeVisible && !st.canRearrange, `${name}: 面${st.face + 1}では、つなぎかえのボタンが出ない`);
       assert(st.numbers === (st.face === 1), `${name}: 数字は面2では出て、面3では出ない`);
     }
+    checkClear(st, name, 1);
     await sleep(600);
     // 予想するまでは、鎖をつかめない
     await down(st.end.x, st.end.y); await move(st.end.x + 40, st.end.y + 30); await up(); await sleep(60);
@@ -179,6 +192,7 @@ run(async (browser) => {
     assert(checked, `${name}: 運ぶ途中を確かめた`);
     st = await until((s) => s.result);
     assert(st.result && st.result.kind === st.kind, `${name}: 放すと結果（${st.kind}）`);
+    checkClear(st, `${name}（結果）`, 1);
     await sleep(500); await shot(`r${st.face}${st.round}-result`);
     return st;
   };
@@ -231,6 +245,7 @@ run(async (browser) => {
     if (st.kind === 'long') assert(st.endX > st.Bx, `${name}: はみだす: 先は右はしを通りすぎている`);
     else assert(st.endX < st.Bx, `${name}: 届かない: 先は右はしの手前`);
     assert(st.knobR + st.scale * 0.36 < st.scale * st.gap, `${name}: 取っ手と右はしのしるしは、すきまの中で重ならない大きさ`);
+    checkClear(st, `${name}（結果）`, 1);
     await sleep(500); await shot(`r${st.face}${st.round}-result`);
     return st;
   };

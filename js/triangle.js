@@ -10,9 +10,9 @@
 //      近すぎると折り返しきって止まる
 //   4. 結果: 三角形 / ぺちゃんこ（先はつながるが一直線で、中に何も入らない）/ とどかない / はみだす。
 //      予想が合えば星（最初に組んだ結果で決める）
-//   つなぎかえ（「できる」「できない」のすぐ上のボタン。組の始めから出ている）: 予想の前も、組んでいる最中も、結果のあとも、
+//   つなぎかえ（「できる」「できない」のすぐ上のボタン。低い横長の画面では右上。組の始めから出ている）: 予想の前も、組んでいる最中も、結果のあとも、
 //      どの棒を土台にするかを替えて、何度でも試せる（予想の前は、ならびの下の段が土台になる）。
-//      ためしたつなぎ方と結果は、ボタンの右にならぶ（どのつなぎ方でも、結果とすきまは同じになる）
+//      ためしたつなぎ方と結果は、ボタンの横にならぶ（どのつなぎ方でも、結果とすきまは同じになる）
 //   5. くらべる（ボタンで始める）: いちばん長い1本と、残り2本をまっすぐつないだものを上下にならべる
 //      （どの組でも同じくらべ方。土台にした棒ではなく、いちばん長い棒とくらべる）
 //
@@ -265,6 +265,12 @@
       state.bounds = { x0: x0 - 0.9, x1: x1 + 1.7, y0: y0 - 1.0, y1: y1 + 1.2 };
     }
 
+    // 低い横長の画面（スマホの横向き）か。下にボタンの段を取ると、棒が小さくなり、「つなぎかえる」が棒に重なるので、
+    // ボタンを左右のわきに置く（左: できる・できない、右: つなぎかえる・くらべる・次へ）。どの面でも同じ
+    function sideways() { return view.w > view.h && view.h < 500 && view.w >= 480; }
+    const SIDE = { x: 95, r: 34, bar: 340 }; // x: 画面のはしからボタンのまんなかまで、bar: 棒を置かない はば（左右の合計）
+    function sideY(i) { return i ? view.h - 96 : view.top + 40; } // 上・下のボタン（下は、左下の面のしるしに字がかからない高さ）
+
     function layout() {
       const rect = canvas.getBoundingClientRect();
       view.w = Math.max(1, rect.width);
@@ -273,10 +279,10 @@
       canvas.width = Math.round(view.w * view.dpr);
       canvas.height = Math.round(view.h * view.dpr);
       view.top = Euclid.hintPlate.bottom(view.w, view.h); // 説明のふだの下から
-      view.band = geo.clamp(view.h * 0.2, 112, 190);
+      view.band = sideways() ? 12 : geo.clamp(view.h * 0.2, 112, 190); // 下にあける、ボタンの段
       if (!state.bounds) return;
       const b = state.bounds;
-      const bw = view.w - 32;
+      const bw = view.w - (sideways() ? SIDE.bar : 32);
       const bh = view.h - view.top - view.band;
       view.scale = Math.min(bw / (b.x1 - b.x0), bh / (b.y1 - b.y0), 92);
       view.ox = view.w / 2 - ((b.x0 + b.x1) / 2) * view.scale;
@@ -298,6 +304,7 @@
     // ---- ボタン ----
 
     function predictButtons() {
+      if (sideways()) return [true, false].map(function (v, i) { return { x: SIDE.x, y: sideY(i), r: SIDE.r, value: v }; });
       const r = geo.clamp(view.band * 0.3, 34, 54);
       const y = view.h - view.band / 2 - 8;
       const gap = Math.min(view.w * 0.22, r * 3.4);
@@ -307,21 +314,24 @@
       ];
     }
 
-    // 「くらべる」ボタン（結果のあと、予想のボタンのあいだに出る）
+    // 「くらべる」ボタン（結果のあと、予想のボタンのあいだに出る。低い横長では右下）
     function compareButton() {
+      if (sideways()) return { x: view.w - SIDE.x, y: sideY(1), r: SIDE.r };
       const b = predictButtons();
       return { x: view.w / 2, y: b[0].y, r: geo.clamp(b[0].r * 0.8, 28, 42) };
     }
 
     // 「つなぎかえ」ボタン: 「できる」「できない」のすぐ上のまんなか（どの組・どのつなぎ方でも同じ場所）。
     // 組んでいるあいだ、土台より下は「くらべる」の段のためにあけてあるので、棒とは重ならない。
-    // くらべるを始めると、このボタンは消える
+    // くらべるを始めると、このボタンは消える。低い横長では右上
     function rearrangeButton() {
+      if (sideways()) return { x: view.w - SIDE.x, y: sideY(0), r: SIDE.r };
       const r = geo.clamp(view.scale * 0.65, 38, 52);
       return { x: view.w / 2, y: view.h - view.band - r - 26, r: r };
     }
 
     function nextButton() {
+      if (sideways()) return { x: view.w - SIDE.x, y: sideY(1), r: 38 };
       return { x: view.w / 2, y: view.h - view.band / 2, r: geo.clamp(view.band * 0.27, 32, 46) };
     }
 
@@ -1180,19 +1190,26 @@
       ctx.restore();
     }
 
-    // ためしたつなぎ方: 土台にした棒（色と長さの数）と、その結果。つなぎかえのボタンの右に、ためした順にならべる
+    // ためした結果の札 i の場所（つなぎかえのボタンの右に、横にならべる。低い横長では、ボタンの左に、たてにならべる）
+    function tryBox(i) {
+      const b = rearrangeButton(), w = 58, h = 30;
+      return sideways()
+        ? { x: b.x - b.r - 24 - w, y: b.y - 31 + i * (h + 4), w: w, h: h }
+        : { x: b.x + b.r + 14 + i * (w + 6), y: b.y - h / 2, w: w, h: h };
+    }
+
+    // ためしたつなぎ方: 土台にした棒（色と長さの数）と、その結果。ためした順にならべる
     function drawTries() {
       const n = state.tries.length;
       if (n === 0 || state.compareAt >= 0) return; // くらべるの棒や数字と重なるので、そのあいだは出さない
-      const rb = rearrangeButton();
-      const w = 58;
       for (let i = 0; i < n; i++) {
         const t = state.tries[i];
-        const x = rb.x + rb.r + 14 + i * (w + 6);
-        const y = rb.y;
+        const box = tryBox(i);
+        const x = box.x;
+        const y = box.y + box.h / 2;
         ctx.save();
         ctx.fillStyle = 'rgba(255,255,255,0.8)';
-        roundRect(ctx, x, y - 15, w, 30, 10);
+        roundRect(ctx, box.x, box.y, box.w, box.h, 10);
         ctx.fill();
         // 土台にした棒
         const col = STICK[t.base];
@@ -1447,6 +1464,7 @@
         rearrangeButton: rearrangeButton,
         canRearrange: canRearrange,
         rearrangeVisible: rearrangeVisible,
+        tryBox: tryBox,
         reachable: reachable,
         tryRadius: tryRadius,
         knobR: knobR,
