@@ -31,11 +31,17 @@ run(async (browser) => {
   const logs = [];
   page.on('console', (m) => logs.push(m.type() + ': ' + m.text()));
   page.on('pageerror', (e) => logs.push('PAGEERROR: ' + e.message));
-  await page.evaluateOnNewDocument(() => { // 動いている画面の数（map.play.js と同じ）
-    const waiting = window.__waiting = new Set();
+  await page.evaluateOnNewDocument(() => {
+    // __waiting: 動いている画面の数（map.play.js と同じ）。__held が true のあいだは、ゲームのコマを進めない（下の held）
+    const waiting = window.__waiting = new Map();
     const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
-    window.requestAnimationFrame = (f) => { const id = raf((t) => { waiting.delete(id); f(t); }); waiting.add(id); return id; };
-    window.cancelAnimationFrame = (id) => { waiting.delete(id); caf(id); };
+    let last = 0;
+    window.requestAnimationFrame = (f) => {
+      const id = ++last, turn = (t) => { if (window.__held) { waiting.set(id, raf(turn)); return; } waiting.delete(id); f(t); };
+      waiting.set(id, raf(turn));
+      return id;
+    };
+    window.cancelAnimationFrame = (id) => { caf(waiting.get(id)); waiting.delete(id); };
     // iPad にだけある、音の扱いの設定のまね。'auto' のままだと、消音モードで鳴らない
     Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' } });
   });
@@ -50,6 +56,11 @@ run(async (browser) => {
   const move = async (x, y) => { if (mode === 'touch') { finger = { x, y, id: 1 }; await T('touchMove', [finger]); } else await page.mouse.move(x, y); };
   const up = async () => { if (mode === 'touch') { await T('touchEnd', [finger]); finger = null; } else await page.mouse.up(); };
   const tap = async (p) => { await down(p.x, p.y); await sleep(40); await up(); await sleep(60); };
+
+  // ゲームの時計を止めているあいだに act をする。場所や時刻を読んでから指が届くまでに、PC が混んでいると0.1〜0.4秒かかり、
+  // そのあいだに風船は指の先から外れ、「出て0.5秒は効かない」ボタンは効くようになる（2026-12-26 に測った）。指は本物の入力のまま送る
+  const hold = (on) => page.evaluate((v) => { window.__held = v; }, on);
+  const held = async (act) => { await hold(true); const r = await act(); await hold(false); return r; };
 
   const snap = () => page.evaluate(() => {
     const out = { screen: Euclid.screen, canvases: document.querySelectorAll('canvas').length, running: window.__waiting.size, seen: Euclid.progress.endingSeen(), backHidden: document.getElementById('toMap').hidden, wipeHidden: document.getElementById('wipe').hidden };
@@ -165,12 +176,12 @@ run(async (browser) => {
     assert(m.gain > 0.8 && m.pressed === 'false' && !m.saved, 'もう一度押すと、音が戻る');
     // 見送り: 役をさわると返事をする。描いている場所（spots）を、そのままさわる
     const passed = (sec) => page.waitForFunction((q) => Euclid.current.debug.since() >= q, { timeout: 15000, polling: 30 }, sec);
-    const poke = async (kind, i) => {
+    const poke = (kind, i) => held(async () => {
       const p = await page.evaluate((k, n) => { const d = Euclid.current.debug, q = d.spots().find((s) => s.kind === k && s.i === n); return q && { x: q.x - (d.look().cam || 0), y: q.y }; }, kind, i);
       assert(p && p.x > 0 && p.y > 0, `${kind}${i} が画面の中にいる`);
       await tap(p);
       return page.evaluate((k, n) => { const a = Euclid.current.debug.tap.act(k, n, 0); return { on: a.on, face: a.face }; }, kind, i);
-    };
+    });
     const count = (kind) => page.evaluate((k) => Euclid.current.debug.tap.count(k), kind);
     assert((await poke('statue', 0)).face === 1, '石像をさわると、びっくりする');
     await poke('statue', 0);
@@ -181,10 +192,16 @@ run(async (browser) => {
     assert((await poke('dragon', 0)).on && (await poke('dragon', 1)).on, '竜をさわると、火をはく');
     await tap(await page.evaluate(() => ({ x: innerWidth * 0.5, y: innerHeight * 0.08 })));
     assert(await count('sky') >= 1, '空をさわると、紙ふぶきが出る');
-    await tap(await page.evaluate(() => { const d = Euclid.current.debug, v = d.look(); return { x: v.ship.x - v.cam, y: v.ship.y }; }));
+    await held(async () => tap(await page.evaluate(() => { const d = Euclid.current.debug, v = d.look(); return { x: v.ship.x - v.cam, y: v.ship.y }; })));
     assert(await page.evaluate(() => Euclid.current.debug.tap.ship(0).cheer), '見送りでも、船をさわると子どもがばんざい');
-    const balloon = await page.evaluate(() => { const d = Euclid.current.debug, c = d.look().cam, q = d.spots().filter((s) => s.kind === 'balloon' && s.x - c > 60 && s.x - c < innerWidth - 60 && s.y > 80).pop(); return q && q.i; });
-    assert(balloon !== undefined && (await poke('balloon', balloon)).on, '風船をさわると、われる');
+    // 船の前にある風船は、船が先に返事をするので、選ばない
+    const [balloon, popped] = await held(async () => {
+      const i = await page.evaluate(() => { const d = Euclid.current.debug, v = d.look(), q = d.spots().filter((s) => s.kind === 'balloon' && s.x - v.cam > 60 && s.x - v.cam < innerWidth - 60 && s.y > 80 && !Euclid.endingTap.onShip(s, v.ship)).pop(); return q ? q.i : null; });
+      assert(i !== null, 'さわれる風船がある');
+      return [i, (await poke('balloon', i)).on];
+    });
+    assert(popped, '風船をさわると、われる');
+    await passed(await page.evaluate(() => Euclid.current.debug.since() + 0.05)); // 役の場所（spots）は、つぎのコマで描き直される
     assert(await page.evaluate((i) => !Euclid.current.debug.spots().some((s) => s.kind === 'balloon' && s.i === i), balloon), 'われた風船は、もう出ない');
     await shot('shore');
     await scene('night', 9000);
@@ -201,11 +218,14 @@ run(async (browser) => {
     assert((await snap()).seen.join() === 'ship', '夜明けまでは、見おわったことにしない');
     st = await scene('dawn', 8000);
     assert(st.seen.join() === 'ship,sail', '夜明けになると、見おわったことが記録に残る');
-    st = await until((s) => s.buttonShown, 5000, 'さいごのボタン');
-    // 出てすぐのボタンは、押しても地図へ戻らない（海を続けてたたいている子が、うっかり押さないように）
-    await tap(st.button);
+    // 出てすぐのボタンは、押しても地図へ戻らない（海を続けてたたいている子が、うっかり押さないように）。出たところで時計を止めて、押す
+    await page.waitForFunction(() => Euclid.current.debug.buttonShown() && (window.__held = true), { timeout: 5000, polling: 16 });
+    const shownFor = await page.evaluate(() => Euclid.current.debug.since() - Euclid.endingData.DAWN.BUTTON);
+    assert(shownFor < 0.5, `ボタンが出てから0.5秒たたないうちに押す（${shownFor.toFixed(2)}秒）`);
+    await tap((await snap()).button);
     st = await snap();
-    assert(st.screen === 'ending' && await page.evaluate(() => Euclid.current.debug.since() < Euclid.endingData.DAWN.BUTTON + 0.5), 'さいごのボタンは、出てすぐには効かない');
+    await hold(false);
+    assert(st.screen === 'ending', 'さいごのボタンは、出てすぐには効かない');
     await sleep(700); await shot('dawn');
     // さわった所が返事をする
     const touched = () => page.evaluate(() => {
@@ -219,8 +239,12 @@ run(async (browser) => {
     await sleep(120); await shot('dawn-touched');
     for (let i = 0; i < 4 && !hit.dolphin; i++) { await tap(before.at.sea); hit = await touched(); }
     assert(hit.dolphin >= 1, '海を何回かさわると、イルカがとぶ');
-    // 字をなぞると、6文字とも順にはずむ
-    await page.evaluate(() => { const t = Euclid.current.debug.tap; window.__hops = []; const f = () => { for (let i = 0; i < 6; i++) if (t.letter(i, 0).v < -3 && !window.__hops.includes(i)) window.__hops.push(i); if (window.__hops.length < 6) requestAnimationFrame(f); }; f(); });
+    // 字をなぞると、6文字とも順にはずむ。速さは、指が届いたその場で読む（コマごとに読むと、コマの間が長いときに見のがす）
+    await page.evaluate(() => {
+      const t = Euclid.current.debug.tap, hops = window.__hops = [];
+      const read = () => { for (let i = 0; i < 6; i++) if (t.letter(i, 0).v < -3 && !hops.includes(i)) hops.push(i); };
+      ['pointerdown', 'pointermove'].forEach((k) => window.addEventListener(k, read)); // canvas の受け口より、あとに呼ばれる
+    });
     await down(before.letters[0].x, before.letters[0].y);
     for (const q of before.letters.slice(1)) { await sleep(80); await move(q.x, q.y); }
     await sleep(120); await up();
