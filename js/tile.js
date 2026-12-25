@@ -71,7 +71,7 @@
   const SPREAD_AGAIN = 1.2; // 面2: もう見つけた並べ方のとき
   const SHAKE = 0.7; // 面2: しきつめられない並べ方で、石がふるえる時間
   const DEMO = 1.9; // おてほんの手が1回動く時間
-  const FLOOR_FAR = 24; // 床の石をならべる広さ（くいからの長さ。辺の長さ 1）
+  const SPREAD_VIEW = 6.5; // 面2: 広がるとき、くいからこの長さまでが見える大きさに、画面が引く（辺の長さ 1）
   const IDLE_BEFORE_DEMO = 5; // 何もしない時間がこれだけ続くと、おてほんの手を出す（秒）
 
   // 前の回に出した、面1の問題（同じ問題を続けて出さない。地図へもどって入り直しても覚えている）
@@ -225,14 +225,23 @@
       // くいから、いちばん遠くまで出る石の長さ（石はどの向きにも出るので、円で場所をとる）
       let far = 1;
       state.round.start.concat(state.round.tray).forEach(function (n) { far = Math.max(far, levels.reach(n)); });
-      if (state.fl && state.fl.cells) far += (6.5 - far) * easeInOut((now - state.spreadAt) / ZOOM);
+      if (state.fl && state.fl.cells) far += (SPREAD_VIEW - far) * easeInOut((now - state.spreadAt) / ZOOM);
       view.boardR = far + 0.3;
-      const bw = view.w - 24;
-      const bh = view.h - view.top - view.band - view.trayH - 8;
-      view.scale = Math.max(1, Math.min(bw / (2 * view.boardR), bh / (2 * view.boardR), 120)); // ごく小さい画面でも、負にしない
+      view.scale = scaleFor(view.boardR);
       view.cx = view.w / 2;
-      view.cy = view.top + bh / 2;
+      view.cy = view.top + boardH() / 2;
     }
+
+    // 石を置く場所の高さ
+    function boardH() { return view.h - view.top - view.band - view.trayH - 8; }
+
+    // くいから boardR までが、石を置く場所におさまる大きさ（1辺の長さのピクセル）
+    function scaleFor(boardR) {
+      return Math.max(1, Math.min((view.w - 24) / (2 * boardR), boardH() / (2 * boardR), 120)); // ごく小さい画面でも、負にしない
+    }
+
+    // 面2: 画面が引き終わったとき、床のかどまで石が届く広さ（下のはしは、石を置く場所より 8 だけ下）
+    function floorFar() { return levels.floorFar(view.w / 2, boardH() / 2 + 8, scaleFor(SPREAD_VIEW + 0.3)); }
 
     function toScreen(p) { return { x: view.cx + p.x * view.scale, y: view.cy + p.y * view.scale }; }
 
@@ -342,7 +351,7 @@
       const seq = tiles();
       const key = levels.canon(seq);
       const yes = levels.canFloor(seq);
-      state.fl = { key: key, yes: yes, isNew: !state.found[key], cells: yes ? levels.floorCells(seq, state.round.turn * RAD, FLOOR_FAR).cells : null };
+      state.fl = { key: key, yes: yes, isNew: !state.found[key], cells: yes ? levels.floorCells(seq, state.round.turn * RAD, floorFar()).cells : null };
       state.judging = true;
       state.spreadAt = now + 0.45;
     }

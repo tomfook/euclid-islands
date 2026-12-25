@@ -5,6 +5,7 @@
 //
 // 環境変数:
 //   CHROME_PATH  Chrome の実行ファイル（既定: /usr/bin/google-chrome）
+//   E2E_SIZE     画面の大きさ（例: 1440x700。既定は mouse が 1280x800、touch が 820x1180）
 //   E2E_SHOTS    スクリーンショットを保存するディレクトリ（指定したときだけ撮る。撮ったら開いて見ること）
 //
 // ゲームの状態は、ゲームが出している動作確認用の窓（Euclid.current.debug）から読む。
@@ -21,6 +22,7 @@ if (mode !== 'mouse' && mode !== 'touch') {
 }
 const seed = process.argv[3] || (mode === 'mouse' ? 5 : 9);
 const URL = 'file://' + path.resolve(__dirname, '../index.html') + '?game=tile&seed=' + seed;
+const size = (process.env.E2E_SIZE || (mode === 'touch' ? '820x1180' : '1280x800')).split('x').map(Number);
 const shotsDir = process.env.E2E_SHOTS || '';
 if (shotsDir) fs.mkdirSync(shotsDir, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -31,8 +33,8 @@ run(async (browser) => {
   const logs = [];
   page.on('console', (m) => logs.push(m.type() + ': ' + m.text()));
   page.on('pageerror', (e) => logs.push('PAGEERROR: ' + e.message));
-  if (mode === 'touch') await page.setViewport({ width: 820, height: 1180, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
-  else await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
+  if (mode === 'touch') await page.setViewport({ width: size[0], height: size[1], deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  else await page.setViewport({ width: size[0], height: size[1], deviceScaleFactor: 1 });
   await page.goto(URL);
   await sleep(300);
   await page.evaluate(() => { window.__cancels = 0; document.getElementById('stage').addEventListener('pointercancel', () => window.__cancels++);
@@ -97,6 +99,26 @@ run(async (browser) => {
     st = await until((x) => x.anim !== null || x.added.length !== before.added.length || x.result, 800);
     return { before, kind: before.sum + { 3: 60, 4: 90, 6: 120, 8: 135, 12: 150 }[n] };
   };
+  // 面2: 広がったもようが、床の四角のはしまで届いているか（はしの点が、どれかの石の中にある）。ない点の数を返す
+  const bareEdge = () => page.evaluate(() => {
+    const d = Euclid.current.debug, v = d.view, cells = d.state.fl.cells;
+    const x1 = v.w, y0 = v.top, y1 = v.h - v.band - v.trayH, pts = [];
+    for (let k = 0; k <= 60; k++) pts.push([0, y0 + (y1 - y0) * k / 60], [x1, y0 + (y1 - y0) * k / 60], [x1 * k / 60, y0], [x1 * k / 60, y1]);
+    const inside = (p, q) => {
+      let s = 0;
+      for (let i = 0; i < q.length; i++) {
+        const a = q[i], b = q[(i + 1) % q.length], z = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+        if (Math.abs(z) < 1e-6) continue;
+        if (s && Math.sign(z) !== s) return false;
+        s = Math.sign(z);
+      }
+      return true;
+    };
+    return pts.filter(([x, y]) => {
+      const p = { x: (x - v.cx) / v.scale, y: (y - v.cy) / v.scale };
+      return !cells.some((c) => Math.hypot(c.c.x - p.x, c.c.y - p.y) < 2 && inside(p, c.pts));
+    }).length;
+  });
   const settle = () => until((s) => !s.anim, 4000);
 
   const addFit = async (n, name, how) => {
@@ -289,6 +311,10 @@ run(async (browser) => {
       if (yes) seenKeys.add(key); // できない並べ方は、数に入らない
       if (i < 4) { await sleep(yes ? 1700 : 600); await shot(`f1r${i}-mid`); }
       st = await until((s) => s.result, 9000);
+      if (yes) {
+        const bare = await bareEdge();
+        assert(bare === 0, `${name}: もようが、床のはしまで届いている（届いていない点 ${bare}）`);
+      }
       const count = `みつけた もよう  ${seenKeys.size} / 10`;
       st = await until((s) => s.texts.includes(say(count)), 600);
       assert(st.result.closed === yes && (!yes || st.isNew === wasNew) && st.found === seenKeys.size && st.texts.includes(say(count)), `${name}: ${!yes ? 'できない並べ方は数に入らない' : wasNew ? '新しいもよう' : 'もう見つけたもよう'}。「${count}」`);
