@@ -71,8 +71,8 @@
   function swing(s, k, c, dt) { for (let i = 0; i < 4; i++) { s.v += (-k * s.y - c * s.v) * (dt / 4); s.y += (s.v * dt) / 4; } }
 
   // play(list): 音を鳴らす。list は [音色, 何秒あと, { n, d, g }] の列（ending-sound.js の 'tap'）
-  // random: イルカが出るかどうかの くじ（省くと Math.random）
-  function create(play, random) {
+  // random: イルカが出るかどうかの くじ（省くと Math.random）、gold: 空の返事を、金の紙と星にする
+  function create(play, random, gold) {
     random = random || Math.random;
     const hops = score.LETTERS.map(spring), sparks = score.LETTERS.map(function () { return -9; });
     const kid = { y: 0, v: 0, until: -9 }, hull = spring();
@@ -209,7 +209,7 @@
       pops.forEach(function (q) {
         if (q.kind !== 'sky') return;
         const a = now - q.at;
-        fx.confetti(ctx, q.x, q.y, a, { n: light ? 12 : 20, seed: q.seed, ang: -Math.PI / 2, spread: TAU * 0.95, power: u * 0.17, size: u * 0.02, life: LIFE.sky });
+        fx.confetti(ctx, q.x, q.y, a, { n: light ? 12 : 20, seed: q.seed, ang: -Math.PI / 2, spread: TAU * 0.95, power: u * 0.17, size: u * 0.02, life: LIFE.sky, gold: gold });
         if (q.star) fx.twinkle(ctx, q.x, q.y, u * 0.05 * Math.sin(Math.PI * Math.min(1, a / 0.4)), '255,255,255', 0.9 * (1 - a / 0.4));
       });
     }

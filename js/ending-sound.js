@@ -195,13 +195,13 @@
   }
   ['touchend', 'click', 'keydown'].forEach(function (k) { root.addEventListener(k, unlock, true); });
 
-  // options: muted: はじめから消しておく、size: [はば, 高さ]
+  // options: muted: はじめから消しておく、size: [はば, 高さ]、gold: 金の船出か
   function create(options) {
     options = options || {};
     const me = {};
     let ac = context(), w = null, sea = null, tried = 0, muted = !!options.muted, dead = false;
     let scene = null, last = 0, next = 0, step = -1;
-    const sheet = score.build(options.size ? options.size[0] : root.innerWidth, options.size ? options.size[1] : root.innerHeight);
+    const sheet = score.build(options.size ? options.size[0] : root.innerWidth, options.size ? options.size[1] : root.innerHeight, options.gold);
     using = me;
     session('playback');
     try { if (ac) { w = wire(ac); w.master.gain.value = muted ? 0 : 0.9; sea = startSea(ac, w); } } catch (e) { ac = null; }

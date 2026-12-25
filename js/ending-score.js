@@ -200,8 +200,32 @@
     return Object.assign({}, e, { t: e.t + Math.floor((i - from) / n) * loop.len });
   }
 
-  function build(w, h) {
+  // 金の船出で、上に重ねる音（曲と長さは変えない。夜明けは、くり返しの頭より前にだけ足す）
+  function gild(all, w, h) {
+    const L = data.LIFT, F = data.FIRE, B = data.BEAT.SHORE, N = data.BEAT.NIGHT, T0 = data.BEAT.FIRST_OPEN, D0 = data.DAWN.TEXT;
+    const run = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
+    // 11この星がそろって、船が金になる
+    const t0 = L.FIRST + 10 * L.STEP + L.FLY - 0.1;
+    strum(all.lift, t0, 'harp', run, 1.2, 0.45, 0.045); strum(all.lift, t0 + 0.45, 'bell', [84, 88, 91, 96], 1.6, 0.4, 0.03); strum(all.lift, t0 + 0.45, 'brass', [60, 64, 67, 72], 0.35, 0.4); add(all.lift, t0 + 0.45, 'crash', null, 1.8, 0.4);
+    // 帆が上がる
+    [0, data.PORT.GO].forEach(function (t) { strum(all.up, t, 'bell', [84, 88, 91, 96], 1.6, 0.32, 0.04); strum(all.up, t + 0.1, 'harp', run, 1, 0.3, 0.04); });
+    // 見送り。はじめから、すずとラッパが歌う
+    line(MARCH).forEach(function (e) { add(all.shore, e.b * B, 'bell', e.n + 12, e.d * B, 0.24); if (e.b < 16) add(all.shore, e.b * B, 'brass', e.n, e.d * B * 0.85, 0.26); });
+    const s0 = data.passAt(w, h, 0) - 0.1; // 石像が金になる
+    strum(all.shore, s0, 'harp', [79, 84, 88, 91, 96], 1, 0.4, 0.06); add(all.shore, s0 + 0.3, 'bell', 100, 1, 0.3);
+    // 花火。1発ごとに、すず。さいごは、ラッパがもう1段高く歌い、金の雨のあいだ、すずが降る
+    data.ORDER.forEach(function (_, i) { const t = data.fireAt(i) + F.RISE; strum(all.night, t + 0.12, 'bell', [84 + [0, 4, 7][i % 3], 96], 0.9, 0.2, 0.09); add(all.night, t + 0.3, 'crackle', null, 0.9, 0.35); });
+    line(NIGHT).forEach(function (e) { if (e.b >= 16 && e.b < 24) { add(all.night, T0 + e.b * N, 'brass', e.n, e.d * N * 0.95, 0.55); add(all.night, T0 + e.b * N, 'flute', e.n + 12, e.d * N * 0.95, 0.3); } });
+    for (let i = 0; i < 17; i++) add(all.night, F.ALL + 0.5 + i * N / 2, 'box', [96, 91, 88, 93, 84][i % 5], 0.8, 0.26 * (1 - i / 26));
+    // 夜明け。さいごの字で、ラッパがひびく
+    const d0 = D0 + 5 * data.DAWN.LETTER;
+    strum(all.dawn, d0, 'brass', [60, 64, 67, 72, 76], N * 1.1, 0.5); strum(all.dawn, d0, 'harp', run, 1.2, 0.35, 0.04); add(all.dawn, d0, 'crash', null, 2.2, 0.45); add(all.dawn, d0, 'taiko', null, 0.5, 0.7);
+  }
+
+  // w, h: 画面の大きさ、gold: 金の船出か
+  function build(w, h, gold) {
     const all = { lift: lift(), port: port(4), up: up(), shore: shore(w, h), night: night(), dawn: dawn(1) };
+    if (gold) gild(all, w, h);
     Object.keys(all).forEach(function (k) { all[k].sort(function (a, b) { return a.t - b.t; }); });
     return all;
   }

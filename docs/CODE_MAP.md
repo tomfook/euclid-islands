@@ -26,6 +26,7 @@
 - `js/ending-data.js` / `js/ending.js` — エンディング「はたの船出」の置き場所・時間・花火の形と、本体
 - `js/ending-art.js` / `js/ending-scene.js` — エンディングの絵。前が船・灯台・石像のじいさん（船は島の地図でも使う）、後が空・海・陸・見送る島の景色と、その描きため
 - `js/ending-fx.js` / `js/ending-score.js` / `js/ending-sound.js` — エンディングの飾り（紙ふぶき・風船・イルカ・火の粉）、楽譜（DOM に触れない）、音（ブラウザの中で作る。音のファイルは無い）。花火の時刻は曲の拍に合わせてあるので、`js/ending-data.js` の `FIRE` を変えるときは `BEAT` も見る。音のボタンは `index.html` の `#mute`
+- `js/ending-gold.js` — 11本とも特別なはたのときの「金の船出」だけの飾り（星・きらめき・航跡・金の雨）。金の船と石像の色は `js/ending-art.js`、足す音は `js/ending-score.js` の `gild`、金になるかの判定は `js/ending-data.js` の `golden`
 - `js/ending-tap.js` — エンディングの見送り・花火・夜明けで、さわった所の返事（動き・飾り・音）。役の場所は、`js/ending.js` が描くときに `spot` で覚える
 
 ## 円の島

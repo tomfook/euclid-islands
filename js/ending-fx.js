@@ -46,7 +46,7 @@
   }
 
   // ---- 紙ふぶき。(x, y) から ang の向きへ打ち上げる。t: 打ってからの秒 ----
-  // o: n 数, seed, ang, spread 開き（ラジアン）, power 飛ぶ長さ, size 紙の大きさ, life 秒
+  // o: gold: 金の紙と星にする、n 数, seed, ang, spread 開き（ラジアン）, power 飛ぶ長さ, size 紙の大きさ, life 秒
   function confetti(ctx, x, y, t, o) {
     if (t < 0 || t > o.life) return;
     const rnd = seeded(o.seed);
@@ -56,7 +56,8 @@
       const px = x + Math.cos(a) * v * k + Math.sin(t * 2.2 + ph) * o.size * 1.6 * k, py = y + Math.sin(a) * v * k + Math.max(0, fall) * (0.8 + 0.5 * rnd());
       const fold = Math.cos(t * spin + ph);
       ctx.globalAlpha = clamp01((o.life - t) / 0.6);
-      ctx.fillStyle = COLORS[i % COLORS.length];
+      if (o.gold && i % 9 === 0) { Euclid.endingGold.star(ctx, px, py, z * 0.72, ph + t * spin * 0.4, 1); continue; }
+      ctx.fillStyle = o.gold ? Euclid.endingGold.PAPER[i % 6] : COLORS[i % COLORS.length];
       ctx.save();
       ctx.translate(px, py);
       ctx.rotate(ph + t * spin * 0.4);
@@ -66,14 +67,15 @@
     ctx.globalAlpha = 1;
   }
 
-  // ひらひら落ちつづける紙ふぶき（くり返す）
-  function drift(ctx, w, h, t, n, size, a) {
+  // ひらひら落ちつづける紙ふぶき（くり返す）。gold: 金の紙と星にする
+  function drift(ctx, w, h, t, n, size, a, gold) {
     if (a <= 0) return;
     const rnd = seeded(77);
     for (let i = 0; i < n; i++) {
       const sp = 0.07 + rnd() * 0.06, ph = rnd() * TAU, x0 = rnd(), y0 = rnd(), y = ((y0 + t * sp) % 1.1) - 0.05, z = size * (0.6 + rnd() * 0.7), fold = Math.cos(t * (2 + rnd() * 3) + ph);
       ctx.globalAlpha = a * clamp01((1 - y) * 6);
-      ctx.fillStyle = COLORS[i % COLORS.length];
+      if (gold && i % 3 === 0) { Euclid.endingGold.star(ctx, (((x0 + t * 0.012) % 1.05) - 0.02) * w + Math.sin(t * 1.1 + ph) * size * 2.4, y * h, z * 0.7, ph + t, 1); continue; }
+      ctx.fillStyle = gold ? Euclid.endingGold.PAPER[i % 6] : COLORS[i % COLORS.length];
       ctx.save();
       ctx.translate((((x0 + t * 0.012) % 1.05) - 0.02) * w + Math.sin(t * 1.1 + ph) * size * 2.4, y * h);
       ctx.rotate(ph + t);
@@ -101,14 +103,14 @@
   }
 
   // ---- イルカ（右向き。長さは約 2.2s） ----
-  function dolphin(ctx, s) {
+  function dolphin(ctx, s, gold) {
     ctx.save();
     ctx.scale(s, s);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.lineWidth = 0.045;
-    ctx.strokeStyle = '#1f3f6e';
-    const skin = art.lin(ctx, 0, -0.62, 0, 0.3, ['#7dbdf0', '#4d92d6', '#2f6cb4']);
+    ctx.strokeStyle = gold ? '#8a5200' : '#1f3f6e';
+    const skin = art.lin(ctx, 0, -0.62, 0, 0.3, gold ? ['#fff3a6', '#f9c62f', '#d18a10'] : ['#7dbdf0', '#4d92d6', '#2f6cb4']);
     ctx.fillStyle = skin;
     ctx.beginPath(); ctx.moveTo(0.12, -0.3); ctx.quadraticCurveTo(-0.08, -0.66, -0.34, -0.64); ctx.quadraticCurveTo(-0.2, -0.44, -0.26, -0.22); ctx.closePath(); ctx.fill(); ctx.stroke(); // 背びれ
     ctx.beginPath(); ctx.moveTo(-0.86, 0.06); ctx.quadraticCurveTo(-1.02, -0.2, -1.3, -0.26); ctx.quadraticCurveTo(-1.18, -0.02, -1.22, 0.06); ctx.quadraticCurveTo(-1.24, 0.2, -1.2, 0.36); ctx.quadraticCurveTo(-0.98, 0.3, -0.86, 0.14); ctx.closePath(); ctx.fill(); ctx.stroke(); // 尾びれ
@@ -141,15 +143,15 @@
     ctx.restore();
   }
 
-  // 水面 y から、はばのぶんだけとんで、もぐる。u: 0〜1（とび出してから、もぐるまで）。dir: 1 右へ
-  function leap(ctx, x, y, s, span, high, u) {
+  // 水面 y から、はばのぶんだけとんで、もぐる。u: 0〜1（とび出してから、もぐるまで）。gold: 金のイルカ
+  function leap(ctx, x, y, s, span, high, u, gold) {
     if (u > -0.02 && u < 1.02) {
       const v = clamp01(u), px = x + (v - 0.5) * span, py = y - high * 4 * v * (1 - v) + s * 0.25;
       ctx.save();
       ctx.beginPath(); ctx.rect(x - span * 2 - s * 3, y - high * 3 - s * 3, span * 4 + s * 6, high * 3 + s * 3); ctx.clip();
       ctx.translate(px, py);
       ctx.rotate(Math.atan2(-high * 4 * (1 - 2 * v), span));
-      dolphin(ctx, s);
+      dolphin(ctx, s, gold);
       ctx.restore();
     }
     splash(ctx, x - span / 2, y, s, u);
@@ -229,8 +231,8 @@
     });
   }
 
-  // しだれ柳。金の光が、尾を引いてたれる
-  function willow(ctx, x, y, t, R, n, seed, life) {
+  // しだれ柳。金の光が、尾を引いてたれる。gold: もっと こい金にする
+  function willow(ctx, x, y, t, R, n, seed, life, gold) {
     if (t < 0 || t > life) return;
     const pts = shell(n, seed), at = function (p, q) {
       q = Math.max(0, q);
@@ -245,11 +247,11 @@
         const a = at(p, t - j * 0.085), b = at(p, t - (j + 1) * 0.085);
         ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
       });
-      ctx.strokeStyle = 'rgba(255,' + (222 - j * 14) + ',' + (140 - j * 18) + ',' + fade * (0.75 - j * 0.13) + ')';
+      ctx.strokeStyle = gold ? 'rgba(255,' + (186 - j * 14) + ',' + (44 - j * 9) + ',' + fade * (0.8 - j * 0.13) + ')' : 'rgba(255,' + (222 - j * 14) + ',' + (140 - j * 18) + ',' + fade * (0.75 - j * 0.13) + ')';
       ctx.lineWidth = Math.max(1, R * 0.016 * (1 - j * 0.13));
       ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(255,236,180,' + fade * 0.9 + ')'; // 先の光（数が多いので、1回でぬる）
+    ctx.fillStyle = (gold ? 'rgba(255,214,96,' : 'rgba(255,236,180,') + fade * 0.9 + ')'; // 先の光（数が多いので、1回でぬる）
     ctx.beginPath();
     pts.forEach(function (p) {
       const a = at(p, t), r = Math.max(1.4, R * 0.013) * (0.6 + 0.6 * Math.abs(Math.sin(t * 11 + p.ph)));
