@@ -186,7 +186,16 @@ run(async (browser) => {
     // ===== 面1: すきまにはまる石はどれ？ =====
     console.log(`[${mode}] 面1`);
     const ANG = { 3: 60, 4: 90, 6: 120, 8: 135, 12: 150 };
-    const bad = (x) => x.tray.find((n) => !x.solutions.some((sol) => sol.includes(n)));
+    // はまらない石。外れは2とおり: 'over'（かさなって置けない）と 'gap'（置けるが、すきまが残って、うまらない）。どちらがあるかは、問題による
+    const bad = (x, side) => x.tray.filter((n) => !x.solutions.some((sol) => sol.includes(n)) && (!side || (x.sum + ANG[n] > 360 ? 'over' : 'gap') === side));
+    // はまらない石 n を、すきまへ運ぶ。置けたら、もどす
+    const miss = async (n, name) => {
+      const x = await snap();
+      if (x.sum + ANG[n] > 360) return addOver(n, name);
+      const y = await addFit(n, name);
+      assert(!y.result, `${name}: はまらない石を置いても、結果は出ない（もどしてやり直せる）`);
+      return undoAll(name);
+    };
     const questions = (x) => page.evaluate(() => Euclid.current.debug.state.rounds.map(Euclid.tileLevels.roundKey));
     st = await until((s) => !s.title && s.canPlace);
     assert(st.face === 0 && st.faces === 2 && st.rounds === 6 && st.mode === 'pick', '面1は「すきまにはまる石」で、6問。面は2つ');
@@ -239,20 +248,30 @@ run(async (browser) => {
       const sol = st.solutions.slice().sort((a, b) => b.length - a.length)[0];
       let want = false;
       if (i === 1) {
-        // はまらない石を運ぶ → あとでうめても星はない
-        const n = bad(st);
-        if (st.sum + ANG[n] > 360) st = await addOver(n, name);
-        else { st = await addFit(n, name); assert(!st.result, `${name}: はまらない石を置いても、結果は出ない（もどしてやり直せる）`); st = await undoAll(name); }
-        assert(!st.clean, `${name}: かさなり・もどすがあると、星はつかなくなる`);
+        // はまらない石を、どれも運ぶ → あとでうめても星はない
+        for (const n of bad(st)) {
+          st = await miss(n, name);
+          assert(!st.clean, `${name}: かさなり・もどすがあると、星はつかなくなる`);
+        }
         st = await fillByHand(name, sol, 'far');
       } else if (i === 3) {
-        // 1まい置いてから「こたえ」
-        st = await addFit(sol[0], name);
+        // 1まい置いてから「こたえ」。mouse は合っている石から続け、touch は はまらない石（すきまが残る石。この問題には、いつもある）を片づけてから始まる
+        const n = mode === 'mouse' ? sol[0] : bad(st, 'gap')[0], fits = st.solutions.map((s) => s.slice().sort().join());
+        st = await addFit(n, name);
         st = await byReveal(name);
+        assert(fits.includes(st.added.slice().sort().join()), `${name}: 「こたえ」でならんだ石は、うめ方の1つ（${st.added}）`);
       } else if (i === 5) {
         // 2しゅるいの石を合わせる問題: 1まいめは合っているが、もどす → 星はない
         assert(new Set(sol).size === 2, `${name}: 2しゅるいの石を合わせないと、うまらない`);
         st = await addFit(sol[0], name);
+        st = await undoAll(name);
+        assert(!st.clean, `${name}: 合っている石でも、もどすと星はつかなくなる`);
+        // 行きどまり: はまらない石を置いて（この問題には、すきまが残る石がいつもある）、置けるだけ置く。すきまは残るのに、どの石もかさなる
+        for (let n = bad(st, 'gap')[0]; n; n = st.tray.find((k) => st.sum + ANG[k] < 360)) st = await addFit(n, name);
+        assert(st.sum <= 330 && st.tray.every((n) => st.sum + ANG[n] > 360), `${name}: すきまが残り（和 ${st.sum}）、もう、どの石もはまらない`);
+        await shot('f0r5-stuck');
+        for (const n of st.tray) st = await addOver(n, name);
+        assert(!st.result && st.canUndo && st.canReveal, `${name}: 行きどまりでも、終わりにならない（「もどす」と「こたえ」が使える）`);
         st = await undoAll(name);
         st = await fillByHand(name, sol);
       } else {

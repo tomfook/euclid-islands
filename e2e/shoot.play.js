@@ -4,6 +4,7 @@
 // 面1: 小船の横につける → 開きを合わせると灯台がともり、小船がついてくる → 近道をすると はぐれて、小船はもとの所へ → やり直して、ともしたまま3せきを連れて帰る。
 // 面2: 開きのちがう2つの道の、5せき。ともしたまま、道ごとに連れて帰る。
 // 面3（3問）: 灯台がともる前は出られない → 外れの道では岩に当たって、はじめのロープへもどる → 2問めは、1つめの列の答えでないすきまをぬけると、2つめの列で当たる → まっすぐ港へ向かうと、光が消えてロープへもどる → 答えの道で港に着く。
+//   外れの道は、どの問題でも、答えの両側（沖の側と岸の側）でためす。
 //   3問めは、なかつぎのロープで乗りかえずに進むと岩に当たり、はじめのロープからやり直す（小船も、もとの所へもどる）→ 乗りかえて港に着く。攻略になり、「つぎへ」で題名へ。
 //
 // 使い方:
@@ -186,7 +187,9 @@ run(async (browser) => {
     // ---- 面1・面2 ----
     // 小船 k の横へ行き、開きを合わせて灯台をともす
     const attach = async (k) => {
-      await sail({ x: k.hx, y: k.hy }, false); await sleep(900); await up(); await sleep(400);
+      await sail({ x: k.hx, y: k.hy }, false);
+      await until((s) => Math.hypot(s.boat.x - k.hx, s.boat.y - k.hy) < 0.3, 4000); // 船は指よりおそい。画面のはしからはしまでは、1.5秒かかる
+      await up(); await sleep(400);
       let q = await snap();
       assert(Math.hypot(q.boat.x - k.hx, q.boat.y - k.hy) < 0.7, '小船の横に、船がつく');
       if (!q.lit) {
@@ -210,7 +213,7 @@ run(async (browser) => {
         await move(p.x, p.y); await sleep(90);
         if (i === 16) await shot(name);
       }
-      const f = await until((s) => s.train === 0, 3000);
+      const f = await until((s) => !s.lit || (Math.abs(s.lit.t - e[end]) < 0.01 && s.train === 0), 4000); // 小船を連れずに出ることもあるので、はしに着くまで待つ
       await up(); await sleep(100);
       assert(f.lit && Math.abs(f.fan - q.fan) < 1e-9 && f.train === 0, '灯台のふもとまで、開きを変えずに、ともしたまま進める');
       return snap();
@@ -311,13 +314,19 @@ run(async (browser) => {
       }
       // 外れの道
       st = await snap();
-      const right = goal(st), rope = st.ropes[0];
-      await slide(right + (right > (rope.s0 + rope.s1) / 2 ? -1.2 : 1.2)); await fit();
-      st = await voyage();
-      assert(st.note === 'hit' && !st.done, '外れの道では、岩に当たる');
-      st = await backToRope('岩に当たると、はじめのロープへもどる（灯台は、またともっている）');
-      assert(st.trails.join() === 'hit' && /のこってる/.test(st.hint.join('')), `通った道が残る（${st.hint.join(' ')}）`);
-      await shot(`f3-q${q + 1}-hit`);
+      const right = goal(st), rope = st.ropes[0], inward = right > (rope.s0 + rope.s1) / 2 ? -1 : 1;
+      // 答えの両側へずらす。先に、近いほうのロープのはしの側（余地は0.5歩ほどのこともある）、つぎに、まんなかの側
+      const room = inward > 0 ? right - rope.s0 : rope.s1 - right;
+      const wrong = [right - inward * Math.min(0.9, room), right + inward * 1.2];
+      for (const [i, s] of wrong.entries()) {
+        const side = s > right ? '沖' : '岸';
+        await slide(s); await fit();
+        st = await voyage();
+        assert(st.note === 'hit' && !st.done, `答えより${side}の側の道では、岩に当たる（${(s - right).toFixed(1)}歩）`);
+        st = await backToRope('岩に当たると、はじめのロープへもどる（灯台は、またともっている）');
+        assert(st.trails.join() === Array(i + 1).fill('hit').join() && /のこってる/.test(st.hint.join('')), `通った道が残る（${st.trails.length}本。${st.hint.join(' ')}）`);
+        await shot(`f3-q${q + 1}-hit${i + 1}`);
+      }
       if (q === 0) {
         const dir = st.s > (st.ropes[0].s0 + st.ropes[0].s1) / 2 ? -1 : 1; // ロープのまんなかの側へずらす
         // 少しだけずらして、ぴったり合わせ直しても、ともる
