@@ -11,7 +11,10 @@ const launch = puppeteer.launch.bind(puppeteer);
 
 // ページの中で動く
 function watch() {
-  try { localStorage.setItem('euclid-islands:lang', 'en'); } catch (e) { /* file:// の前の空のページ */ }
+  // まだ選んでいなければ、保存に「en」と書いてあるように見せる。ここで保存を読み書きしてはいけない:
+  // ページが開いた瞬間に localStorage を読むと、前のページが書いたばかりの攻略の記録が見えず、地図の通しがときどき落ちる（2026-12-25、日本語でも再現）
+  const get = Storage.prototype.getItem;
+  Storage.prototype.getItem = function (key) { const v = get.call(this, key); return v === null && key === 'euclid-islands:lang' ? 'en' : v; };
   const seen = window.__english = { japanese: {}, outside: {}, small: {} };
   const P = CanvasRenderingContext2D.prototype, fill = P.fillText;
   P.fillText = function (text, x, y, max) {

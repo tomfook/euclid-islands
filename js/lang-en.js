@@ -296,7 +296,7 @@
     'どの いたを かえたら いいかな？': 'Which board should you change?',
     'つんだ いたを タップすると、ござに もどるよ': 'Tap a stacked board to send it back to the mat',
     'もっと つんで、おおきく してみよう': 'Stack more to make it bigger',
-    'どの いたも、かたちは いいみたい': 'Every board has a good shape.',
+    'どの いたも、かたちは いいみたい': 'The shapes all look right.',
     'どれを かえると、いしの ますと そろうかな？': 'Which one should change to match the stone\'s squares?',
     'おおきさは そろっているかな？': 'But do the sizes go together?',
     'よこの せんが、とちゅうで まがっているね': 'The side line bends partway up.',
