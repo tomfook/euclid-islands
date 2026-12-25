@@ -55,7 +55,7 @@ run(async (browser) => {
     const r = b.getBoundingClientRect();
     const mid = (id) => { const e = document.getElementById(id), q = e.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, shown: q.width > 0 }; };
     const out = {
-      wipe: mid('wipe'), ask: mid('ask').shown, no: mid('askNo'), yes: mid('askYes'),
+      wipe: mid('wipe'), lang: mid('lang'), words: Euclid.lang.now(), htmlLang: document.documentElement.lang, backText: b.textContent, ask: mid('ask').shown, no: mid('askNo'), yes: mid('askYes'),
       screen: Euclid.screen, backHidden: b.hidden, back: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
       canvases: document.querySelectorAll('canvas').length, title: document.title, cancels: window.__cancels, running: window.__waiting.size,
     };
@@ -95,6 +95,25 @@ run(async (browser) => {
     assert(st.screen === 'title' && st.button.shown && st.backHidden && st.canvases === 1, '何も付けずに開くと、タイトル画面が出る（「ちず」ボタンは出ない）');
     await sleep(500);
     await shot('title');
+    // ことばのボタン: 押すと、タイトル画面のまま、ことばだけが変わる。開き直しても残る
+    const [was, other] = st.words === 'ja' ? ['ja', 'en'] : ['en', 'ja'];
+    const TITLES = { ja: 'ユークリー島', en: 'Euclid Islands' }, BACK = { ja: '◀ ちず', en: '◀ Map' };
+    const said = (s, l) => s.words === l && s.htmlLang === l && s.title === TITLES[l] && s.backText === BACK[l];
+    assert(st.lang.shown && said(st, was), 'タイトル画面に、ことばのボタンが出る');
+    await tap(st.lang);
+    st = await until((s) => s.button.shown, 4000);
+    assert(said(st, other) && st.screen === 'title' && !st.going && st.canvases === 1 && st.running === 1, `ボタンで、ことばが変わる（${was} → ${other}）`);
+    await shot('title-' + other);
+    if (was === 'ja') {
+      await page.reload();
+      await sleep(300);
+      st = await until((s) => s.screen === 'title' && s.button.shown, 4000);
+      assert(said(st, other), '開き直しても、選んだことばのまま');
+    }
+    await tap(st.lang);
+    st = await until((s) => s.button.shown, 4000);
+    assert(said(st, was), 'もう一度押すと、元のことばにもどる');
+    await sleep(500);
     // ボタンの外: 海なら波紋が出るだけ。ボタンを押して、外で離しても始まらない
     const go = st.button;
     await tap({ x: go.x + go.r * 2.5, y: go.y });
@@ -105,7 +124,8 @@ run(async (browser) => {
     assert(st.screen === 'title' && !st.going, 'ボタンを押してから外で離すと、始まらない');
     // はじめる。地図へ移りきる前に、地図の場所の上をさわる: ゲームは始まらない
     await tap(go);
-    assert((await snap()).going, 'はじめるボタンで、船が進む');
+    st = await snap();
+    assert(st.going && !st.lang.shown, 'はじめるボタンで、船が進む（ことばのボタンは消える）');
     await sleep(500);
     await shot('title-sail');
     let overlap = 0;

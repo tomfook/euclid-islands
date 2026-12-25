@@ -8,15 +8,15 @@
 //   - 花火は、はたと同じ11発。さいごに11発が同じ所でもう一度開くだけで、12発めは出さない（12本めのゲームがあると思わせない）
 (function (root, factory) {
   'use strict';
-  const map = typeof module === 'object' && module.exports ? require('./island-map-data.js') : root.Euclid.islandMapData;
-  const api = factory(map);
-  if (typeof module === 'object' && module.exports) {
+  const node = typeof module === 'object' && module.exports;
+  const api = factory(node ? require('./island-map-data.js') : root.Euclid.islandMapData, node ? require('./lang.js') : root.Euclid.lang);
+  if (node) {
     module.exports = api;
   } else {
     root.Euclid = root.Euclid || {};
     root.Euclid.endingData = api;
   }
-})(typeof self !== 'undefined' ? self : this, function (map) {
+})(typeof self !== 'undefined' ? self : this, function (map, lang) {
   'use strict';
 
   const TAU = Math.PI * 2;
@@ -179,12 +179,12 @@
     return { x: mix(-s * 1.5, w * 0.28, 1 - Math.pow(1 - clamp01(t / 4), 2)), y: h * 0.85, s: s };
   }
 
-  // さいごの字の場所（空白をのぞく6文字）。c: 字、x, y: まんなか、F: 字の大きさ。描くのも、さわった字を見つけるのも、これを使う
+  // さいごの字の場所（空白をのぞく6文字）。c: 字、x, y: まんなか、F: 字の大きさ、half: さわれるはばの半分。描くのも、さわった字を見つけるのも、これを使う
   function letters(w, h) {
-    const F = Math.min(h * 0.125, w * 0.135), text = 'また あそぼう'.split(''), step = function (c) { return c === ' ' ? 0.45 : 1; }, out = [];
+    const en = lang.now() === 'en', F = Math.min(h * 0.125, w * 0.135), text = lang.say('また あそぼう').split(''), step = function (c) { return c === ' ' ? 0.45 : en ? 0.78 : 1; }, out = [];
     let x = w * 0.5 - (text.reduce(function (a, c) { return a + step(c); }, 0) * F) / 2;
     text.forEach(function (c) {
-      if (c !== ' ') out.push({ c: c, x: x + F / 2, y: h * 0.18, F: F });
+      if (c !== ' ') out.push({ c: c, x: x + (step(c) * F) / 2, y: h * 0.18, F: F, half: (step(c) * F) / 2 });
       x += step(c) * F;
     });
     return out;

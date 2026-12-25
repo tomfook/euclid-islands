@@ -133,6 +133,18 @@ test('エンディングの、見せた所も残る。とびらの記録とは�
   assert.deepEqual(P.create(() => s).endingSeen(), []);
 });
 
+test('選んだことばは、開き直しても、記録を消しても残る。使えないブラウザでも止まらない', () => {
+  const s = fakeStorage();
+  const a = P.create(() => s);
+  assert.equal(a.lang(), null);
+  a.setLang('en');
+  a.clear();
+  assert.equal(P.create(() => s).lang(), 'en');
+  const b = P.create(() => { throw new Error('SecurityError'); });
+  b.setLang('en');
+  assert.equal(b.lang(), null);
+});
+
 test('音を消した設定は、開き直しても、記録を消しても残る。書けなくても止まらない', () => {
   const s = fakeStorage();
   const a = P.create(() => s);

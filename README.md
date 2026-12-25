@@ -5,6 +5,7 @@
 **遊ぶ: https://tomfook.github.io/euclid-islands/**
 
 - タブレット（指）でも、PC（マウス）でも遊べます。インストールは要りません
+- 日本語と英語で遊べます。タイトル画面の右下のボタンで切りかえます（You can play in English: https://tomfook.github.io/euclid-islands/?lang=en ）
 - 攻略の記録は、遊んだ端末のブラウザの中にだけ残ります。どこにも送りません
 
 ## 手元で動かす

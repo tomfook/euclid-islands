@@ -1010,19 +1010,17 @@
       // 題名。漢字にはふりがなを付ける（対象の学年がまだ決まっていないため）
       const chars = [['ひ', ''], ['か', ''], ['り', ''], ['の', ''], ['洞', 'どう'], ['窟', 'くつ']];
       const F = W / 6.6;
-      const pitch = F * 1.02;
-      const tx0 = cx - (pitch * (chars.length - 1)) / 2;
-      chars.forEach(function (c, i) {
-        const x = tx0 + i * pitch;
-        const bob = Math.sin(now * 2 + i * 0.6) * 2;
+      art.titleRows(ctx, [chars], F, 1.02, { kana: 0.86 })[0].forEach(function (c) {
+        const x = cx + c.x;
+        const bob = Math.sin(now * 2 + c.i * 0.6) * 2;
         ctx.save();
         ctx.translate(x, cy + bob);
-        art.letter(ctx, c[0], c[1] ? F : F * 0.86, { dark: '#2a1458', mid: '#7a45cc' });
+        art.letter(ctx, c.ch, c.F, { dark: '#2a1458', mid: '#7a45cc' });
         ctx.restore();
         ctx.fillStyle = '#fff1d0';
-        if (c[1]) {
+        if (c.ruby) {
           ctx.font = '900 ' + Math.round(F * 0.24) + 'px ' + MINCHO;
-          ctx.fillText(c[1], x, cy - F * 0.72 + bob);
+          ctx.fillText(c.ruby, x, cy - F * 0.72 + bob);
         }
       });
       ctx.restore();

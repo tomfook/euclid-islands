@@ -13,6 +13,9 @@
 //   ?game=shoot     ふたつの灯台（引き継ぎ書の「シュート角度」。円の島のボス）
 //   ?game=rail      合わせ鏡と 三つ子の竜（引き継ぎ書の「線路つなぎ」。鏡の島のボス）
 //   ?game=ending    エンディング「はたの船出」。&face=2 で見送りから、&face=3 で花火から始まる
+// ?lang=en / ?lang=ja で、そのことばで開く（保存しない。動作確認用と、英語の人にアドレスをわたすとき用）
+//
+// ことば（js/lang.js）: タイトル画面のボタンで切りかえる。選んだことばは残る。遊んでいる途中には変えられない
 //
 // 攻略の記録（js/progress.js）:
 //   - ゲームは、さいごの面のさいごの問題が解けた瞬間に options.onClear を呼ぶ。地図から入ったときだけ、記録に残す（?game= では残さない）
@@ -64,10 +67,22 @@
     rail: { mod: root.Euclid.games.rail, title: '合わせ鏡と 三つ子の竜' },
   };
   const progress = root.Euclid.progress;
+  const lang = root.Euclid.lang;
   const backButton = document.getElementById('toMap');
   const muteButton = document.getElementById('mute'); // エンディングのあいだだけ出る
   const wipeButton = document.getElementById('wipe');
+  const langButton = document.getElementById('lang'); // タイトル画面のあいだだけ出る
   const ask = document.getElementById('ask');
+
+  // HTML の文字を、いまのことばにする。data-say が、日本語の文（ふりがなの付いた元の形は、とっておく）
+  const labels = Array.from(document.querySelectorAll('[data-say]')).map(function (el) { return { el: el, ja: el.innerHTML }; });
+  function drawWords() {
+    const en = lang.now() === 'en';
+    document.documentElement.lang = lang.now();
+    labels.forEach(function (l) { if (en) l.el.textContent = lang.say(l.el.dataset.say); else l.el.innerHTML = l.ja; });
+    langButton.setAttribute('aria-pressed', String(en));
+    drawMute();
+  }
 
   function freshCanvas() {
     const old = document.getElementById('stage');
@@ -111,14 +126,16 @@
     // 地図の絵を、先に描いておく（地図へ変わるときに描くと、遅い端末で動きが止まる）
     root.Euclid.islandLand.sheet(root.Euclid.islandMapData.layout(size.width, size.height), size.width, size.height, root.devicePixelRatio || 1);
     root.Euclid.screen = 'title';
-    root.Euclid.current = root.Euclid.games.titleScreen.create(stage, { onArrive: leaveToMap, onGone: dropLeaving });
+    document.title = root.Euclid.workName;
+    langButton.hidden = false;
+    root.Euclid.current = root.Euclid.games.titleScreen.create(stage, { onGo: function () { langButton.hidden = true; }, onArrive: leaveToMap, onGone: dropLeaving });
   }
 
   let sound = null; // いまのエンディングの音
 
   function drawMute() {
     muteButton.setAttribute('aria-pressed', String(progress.muted()));
-    muteButton.setAttribute('aria-label', progress.muted() ? 'おとを だす' : 'おとを けす');
+    muteButton.setAttribute('aria-label', lang.say(progress.muted() ? 'おとを だす' : 'おとを けす'));
   }
 
   // エンディング。fromMap: 地図の船から入ったか（?game=ending なら false。記録には残さず、くり返す）
@@ -172,7 +189,7 @@
     }
     const game = GAMES[key];
     backButton.hidden = !fromMap;
-    document.title = root.Euclid.workName + ' — ' + game.title;
+    document.title = root.Euclid.workName + ' — ' + lang.say(game.title);
     root.Euclid.lastClear = null; // 動作確認用。攻略したゲームの key
     root.Euclid.lastPerfect = null; // 動作確認用。その攻略が、完璧だったか
     root.Euclid.current = game.mod.create(canvas, Object.assign({}, options, {
@@ -192,6 +209,16 @@
     if (sound) sound.mute(progress.muted());
     drawMute();
   });
+  // ことばを切りかえて、タイトル画面を出し直す（題名の字が、新しいことばで はずんで出る）
+  langButton.addEventListener('click', function () {
+    if (root.Euclid.screen !== 'title') return;
+    lang.set(lang.now() === 'en' ? 'ja' : 'en');
+    progress.setLang(lang.now());
+    drawWords();
+    root.Euclid.current.destroy();
+    freshCanvas();
+    showTitle();
+  });
   wipeButton.addEventListener('click', function () { ask.hidden = false; });
   document.getElementById('askNo').addEventListener('click', function () { ask.hidden = true; });
   document.getElementById('askYes').addEventListener('click', function () {
@@ -200,6 +227,8 @@
     show('map', false);
   });
 
+  lang.set(params.get('lang') || progress.lang());
+  drawWords();
   const asked = params.get('game');
   if (GAMES[asked]) show(asked, false);
   else if (asked === 'ending') showEnding(false);

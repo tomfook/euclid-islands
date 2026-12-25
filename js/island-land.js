@@ -166,7 +166,7 @@
   // main.js が、タイトル画面を出す前に1度呼んでおく（地図へ変わるときに、動きが止まらないように）
   let kept = null;
   function sheet(lay, w, h, dpr) {
-    const key = [w, h, dpr].join();
+    const key = [w, h, dpr, Euclid.lang.now()].join(); // 島の名前のはばで、木の置き場所が変わる
     if (!kept || kept.key !== key) kept = { key: key, img: art.sheet(w, h, dpr, function (g) { paint(g, lay, w, h); }) };
     return kept.img;
   }

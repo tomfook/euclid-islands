@@ -1659,7 +1659,7 @@
     function drawTask() {
       if (state.wonAt >= 0) return;
       const t = view.task;
-      const lines = levels.taskText(state.kind, state.landmarks, state.found.length);
+      const lines = levels.taskText(state.kind, state.landmarks, state.found.length).map(Euclid.lang.say);
       let fs = t.fs;
       ctx.save();
       ctx.font = '800 ' + fs + 'px ' + FONT;
@@ -2005,17 +2005,15 @@
       // 題名「宝の地図」。漢字にはふりがなを付ける（対象の学年がまだ決まっていないため）
       const F = t.h * 0.3;
       const chars = [['宝', 'たから'], ['の', ''], ['地', 'ち'], ['図', 'ず']];
-      const pitch = F * 1.12;
-      const x0 = t.w / 2 - (pitch * (chars.length - 1)) / 2;
       const ty = t.h * 0.52;
-      chars.forEach(function (c, i) {
-        const x = x0 + i * pitch;
-        ctx.font = '900 ' + Math.round(c[1] ? F : F * 0.8) + 'px ' + MINCHO;
+      scenery.titleRows(ctx, [chars], F, 1.12, { kana: 0.8 })[0].forEach(function (c) {
+        const x = t.w / 2 + c.x;
+        ctx.font = '900 ' + Math.round(c.F) + 'px ' + scenery.serif(c.ch);
         ctx.fillStyle = INK;
-        ctx.fillText(c[0], x, ty + (c[1] ? 0 : F * 0.06));
-        if (c[1]) {
+        ctx.fillText(c.ch, x, ty + (c.ruby ? 0 : F * 0.06));
+        if (c.ruby) {
           ctx.font = '700 ' + Math.round(F * 0.24) + 'px ' + MINCHO;
-          ctx.fillText(c[1], x, ty - F * 0.68);
+          ctx.fillText(c.ruby, x, ty - F * 0.68);
         }
       });
 

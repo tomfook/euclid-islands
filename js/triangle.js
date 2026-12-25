@@ -877,6 +877,7 @@
     // 数字のふきだし（すきまの大きさなど）。数字を出さない面では、かかない
     function bubble(x, y, text, color, alpha) {
       if (alpha <= 0 || (!state.showNumbers && /^-?\d+$/.test(text))) return;
+      text = Euclid.lang.say(text);
       ctx.save();
       ctx.globalAlpha = geo.clamp(alpha, 0, 1);
       const fs = geo.clamp(view.scale * 0.5, 16, 30);
@@ -1073,8 +1074,9 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
         ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(255, 248, 224, 0.95)'; ctx.lineWidth = 5;
-        ctx.strokeText(b.value ? 'できる' : 'できない', b.x, b.y + b.r * 1.16 + 4);
-        ctx.fillText(b.value ? 'できる' : 'できない', b.x, b.y + b.r * 1.16 + 4);
+        const word = Euclid.lang.say(b.value ? 'できる' : 'できない');
+        ctx.strokeText(word, b.x, b.y + b.r * 1.16 + 4);
+        ctx.fillText(word, b.x, b.y + b.r * 1.16 + 4);
         ctx.restore();
         // 予想が合ったら星
         if (state.result && chosen && state.result.correct) {
@@ -1174,7 +1176,7 @@
       ctx.font = '800 ' + Math.round(geo.clamp(b.r * 0.4, 15, 19)) + 'px ' + FONT;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      ctx.fillText('つなぎかえる', b.x, b.y + b.r * 1.12 + 6);
+      ctx.fillText(Euclid.lang.say('つなぎかえる'), b.x, b.y + b.r * 1.12 + 6);
       ctx.restore();
     }
 
@@ -1321,19 +1323,17 @@
       // 題名。漢字にはふりがなを付ける（対象の学年がまだ決まっていないため）
       const chars = [['流', 'りゅう'], ['木', 'ぼく'], ['の', ''], ['三', 'さん'], ['角', 'かく']];
       const F = W / 6.4;
-      const pitch = F * 1.04;
-      const x0 = cx - (pitch * (chars.length - 1)) / 2;
-      chars.forEach(function (c, i) {
-        const x = x0 + i * pitch;
-        const bob = Math.sin(now * 2 + i * 0.6) * 2;
+      art.titleRows(ctx, [chars], F, 1.04, { kana: 0.82 })[0].forEach(function (c) {
+        const x = cx + c.x;
+        const bob = Math.sin(now * 2 + c.i * 0.6) * 2;
         ctx.save();
         ctx.translate(x, cy + bob);
-        art.letter(ctx, c[0], c[1] ? F : F * 0.82, { dark: '#5a3012', mid: '#9c5f2a', face: [[0, '#ffffff'], [0.5, '#fffbe6'], [0.56, '#ffe9a8'], [1, '#ffc861']] });
+        art.letter(ctx, c.ch, c.F, { dark: '#5a3012', mid: '#9c5f2a', face: [[0, '#ffffff'], [0.5, '#fffbe6'], [0.56, '#ffe9a8'], [1, '#ffc861']] });
         ctx.restore();
         ctx.fillStyle = INK;
-        if (c[1]) {
+        if (c.ruby) {
           ctx.font = '900 ' + Math.round(F * 0.24) + 'px ' + MINCHO;
-          ctx.fillText(c[1], x, cy - F * 0.74 + bob);
+          ctx.fillText(c.ruby, x, cy - F * 0.74 + bob);
         }
       });
       ctx.restore();

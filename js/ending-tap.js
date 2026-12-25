@@ -47,7 +47,7 @@
   function dawnHit(p, v) {
     const L = data.letters(v.w, v.h);
     for (let i = 0; i < L.length; i++) {
-      if (v.t > data.DAWN.TEXT + i * data.DAWN.LETTER + 0.1 && Math.abs(p.x - L[i].x) <= L[i].F * 0.5 && Math.abs(p.y - L[i].y) <= L[i].F * 0.72) return { kind: 'letter', i: i };
+      if (v.t > data.DAWN.TEXT + i * data.DAWN.LETTER + 0.1 && Math.abs(p.x - L[i].x) <= L[i].half && Math.abs(p.y - L[i].y) <= L[i].F * 0.72) return { kind: 'letter', i: i };
     }
     if (onShip(p, v.ship)) return { kind: 'ship' };
     return { kind: p.y < v.hz ? 'sky' : 'sea' };

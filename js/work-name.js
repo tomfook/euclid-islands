@@ -5,5 +5,8 @@
   const Euclid = (root.Euclid = root.Euclid || {});
   // [文字, ふりがな] の列。ふりがなを出すのは、タイトル画面（js/title-screen.js）だけ
   Euclid.workNameChars = [['ユ', ''], ['ー', ''], ['ク', ''], ['リ', ''], ['ー', ''], ['島', 'とう']];
-  Euclid.workName = Euclid.workNameChars.map(function (c) { return c[0]; }).join('');
+  const JA = Euclid.workNameChars.map(function (c) { return c[0]; }).join('');
+  const EN = 'Euclid Islands';
+  // いまのことば（js/lang.js）の作品名
+  Object.defineProperty(Euclid, 'workName', { enumerable: true, get: function () { return Euclid.lang && Euclid.lang.now() === 'en' ? EN : JA; } });
 })(typeof self !== 'undefined' ? self : this);
