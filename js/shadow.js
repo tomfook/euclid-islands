@@ -45,6 +45,7 @@
   const DROP_STEP = 0.3; // 1段つむ間（秒）
   const GUIDE_WAIT = 1.4; // 案内つきの問題で、おてほんが出るまで
   const IDLE_BEFORE_DEMO = 5;
+  const STEP_AGAIN = 0.6; // この秒数のうちに同じ所を押したら、前と同じ向きに動かす
   const DEMO_LEN = 2.6;
   const TURN_LEN = 2.0; // 日が沈む間（秒）
   const TRACE = -0.5; // 前の影の先のしるしを置く列
@@ -178,6 +179,7 @@
       state.turnAt = i ? now : now + Euclid.faceBanner.LENGTH;
       state.blocks = state.q.start; // つむ段の数
       state.blocksShown = state.blocks;
+      state.lastStep = null; // さいごに三角を押したとき { at, dir, sp }
       state.stickX = state.q.stick; // 棒の場所
       state.pile = null; // 積んだトーテム { at, n, done }
       state.steps = null; // 前に積んだときの、1段ぶんずつの影の先
@@ -356,11 +358,39 @@
       activePointer = null;
     }
 
+    // 段の数の取っ手（数のバッジ）の、画面での場所と大きさ
+    function handle() {
+      const c = P(-0.78, state.blocksShown - 0.1);
+      return { x: c.x, y: c.y, r: geo.clamp(view.s * 0.3, 15, 22) };
+    }
+
+    // 点 sp が、取っ手の上下の三角にあるか（上: 1、下: -1、ちがう: 0）。三角は小さいので、広めに受ける
+    function arrowAt(sp) {
+      if (state.pile) return 0; // 積んである間は、取っ手を出していない
+      // 1段動くと取っ手もずれて、同じ所に逆の三角が来る。続けて同じ所を押したときは、同じ向きに動かす
+      const l = state.lastStep;
+      if (l && now - l.at < STEP_AGAIN && geo.dist(l.sp, sp) <= 20) return l.dir;
+      const c = handle();
+      const up = c.y - sp.y;
+      if (Math.abs(sp.x - c.x) > 24 || Math.abs(up) < c.r || Math.abs(up) > c.r + 28) return 0;
+      return up > 0 ? 1 : -1;
+    }
+
+    // 三角を押して、1段ふやす・へらす
+    function step(dir, sp) {
+      state.blocks = geo.clamp(state.blocks + dir, 1, state.level.max);
+      state.lastStep = { at: now, dir: dir, sp: sp };
+      ever.height = true;
+    }
+
     // 押した所にある、動かせるもの
     function grab(sp) {
       if (state.solved || busy()) return null;
       const s = view.s;
       const q = unP(sp);
+      // 三角は、押してはなすと1段動く（onUp）。そのまま引けば、取っ手と同じように動く
+      const arrow = arrowAt(sp);
+      if (arrow) return { kind: 'height', dy: q.y - state.blocks, arrow: arrow, start: sp };
       const near = 0.8 + Math.max(24 / s, 0.4) * 0.5;
       if (q.x > -1.2 && q.x < near && q.y > -0.4 && q.y < state.level.max + 1) {
         // 上のはしをつかんだときは、つかんだ所のずれを保つ。ほかの所を押したときは、そこまでの高さになる
@@ -414,7 +444,10 @@
       const sp = eventPoint(e);
       if (!state.drag) return;
       if (state.drag.kind === 'kid') moveKid(state.drag, sp);
-      else moveDrag(sp);
+      else {
+        if (state.drag.arrow && geo.dist(state.drag.start, sp) > 12) state.drag.arrow = 0; // 引いたので、三角を押したことにしない
+        if (!state.drag.arrow) moveDrag(sp);
+      }
     }
 
     function release(e) {
@@ -432,7 +465,10 @@
       state.tap = null;
       release(e);
       touched();
-      if (drag) return;
+      if (drag) {
+        if (drag.arrow) step(drag.arrow, drag.start);
+        return;
+      }
       if (tap && geo.dist(tap.start, sp) <= 12) handleTap(sp);
     }
 
@@ -910,8 +946,8 @@
       ctx.stroke();
       ctx.restore();
       // 取っ手（上のはし）。数も出す
-      const r = geo.clamp(s * 0.3, 15, 22);
-      const c = P(-0.78, state.blocksShown - 0.1);
+      const c = handle();
+      const r = c.r;
       ctx.save();
       ctx.translate(c.x, c.y);
       art.button(ctx, r * 1.08, { edge: '#5a3212', rim: '#fff3d0', face: ['#c98a4e', '#a5682f', '#84501f'], flat: true });
@@ -977,7 +1013,8 @@
         return (state.lastMiss < 0 ? 'くぼみまで とどかなかった…' : 'くぼみを とおりすぎた…') + '\nくずして、つみなおそう';
       }
       if (turned() < 1) return state.qi === 0 ? 'ひが しずんでいくよ\nよるに なるまえに、まきを あつめよう！' : 'ひが もっと しずんだ！ かげが のびるよ';
-      if (state.tries) return 'くぼみと ぼうの さきを むすんで\nひかりの せんを めで のばしてみよう';
+      // 「のばして」「むすんで」とは言わない（1問めは光の線が見えているので、線を引っぱれると思わせる）
+      if (state.tries) return 'くぼみから ぼうの さきへ まっすぐ すすむと\nトーテムの どこに あたるかな？';
       if (state.guided) return 'ぼうの かげは とどくけど、ほそくて はまらない\nトーテムの かげを はめよう！ なんだん つむ？';
       return 'トーテムの かげの さきを、しろい くぼみに はめよう\nなんだん つめば いい？';
     }
@@ -1182,6 +1219,7 @@
         view: view,
         P: P,
         button: button,
+        handle: handle,
         titleButton: titleButton,
         nextReady: nextReady,
         busy: busy,
