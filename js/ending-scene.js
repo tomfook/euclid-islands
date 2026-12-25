@@ -260,7 +260,7 @@
   const AHEAD = { port: ['portBack', 'portFront', 'shore', 'isle0', 'isle1', 'isle2', 'clouds', 'shoreLate', 'night', 'nightLand'], dawn: ['dawnEarly', 'dawn'], dawnGold: ['dawnEarly', 'dawnGold'] };
 
   // 画面の大きさごとの、動かない絵。画面の点と同じ細かさで描く（ちがう細かさの絵を画面いっぱいに写すと、とても重い）。
-  // stamp(ctx, 名前, x, y): 写す（無ければ描く）、prepare('port'か'dawn'): まだの絵を1つ描く（描いたら true）、drop(名前の列): もう使わない絵を捨てる
+  // stamp(ctx, 名前, x, y): 写す（無ければ描く）、prepare('port'か'dawn'): まだの絵を1つ描く（描いたら true）、drop(名前の列): もう使わない絵を捨てる、close: 全部捨てる
   function open(w, h, dpr) {
     const full = function (paint, late) { return function () { return art.sheet(w, h, dpr, function (c) { paint(c, w, h, late); }); }; };
     const warm = function (f) { return function () { const c = document.createElement('canvas').getContext('2d'); c.scale(dpr, dpr); f(c); return true; }; }; // put の描きためを作るだけ
@@ -277,7 +277,8 @@
       key: [w, h, dpr].join(),
       stamp: function (ctx, n, x, y) { art.stamp(ctx, get(n), x || 0, y || 0, dpr); },
       prepare: function (when) { const n = AHEAD[when].find(function (k) { return !kept[k]; }); if (n) get(n); return !!n; },
-      drop: function (list) { list.forEach(function (n) { delete kept[n]; }); },
+      drop: function (list) { list.forEach(function (n) { art.free(kept[n]); delete kept[n]; }); },
+      close: function () { this.drop(Object.keys(kept)); },
     };
   }
 

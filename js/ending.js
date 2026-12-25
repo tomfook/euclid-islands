@@ -81,28 +81,38 @@
       view.h = Math.max(1, rect.height);
       view.dpr = Math.min(light > 1 ? 1 : 2, root.devicePixelRatio || 1); // 光の絵が重いので、2倍までにする
       skyDpr = Math.min(view.dpr, light ? 1 : 1.25); // 花火はぼんやり光るので、あらい紙でも見分けがつかない
-      if (!place || place.key !== [view.w, view.h, view.dpr].join()) place = land.open(view.w, view.h, view.dpr);
+      if (!place || place.key !== [view.w, view.h, view.dpr].join()) {
+        if (place) place.close();
+        place = land.open(view.w, view.h, view.dpr);
+      }
       sky.width = Math.round(view.w * skyDpr);
       sky.height = Math.round(view.h * 0.62 * skyDpr); // 水平線（0.6）の少し下まで
       [canvas, sheet].forEach(function (c) {
         c.width = Math.round(view.w * view.dpr);
         c.height = Math.round(view.h * view.dpr);
       });
-      state.prev = null;
+      dropPrev();
     }
+
+    function dropPrev() { if (state.prev) Euclid.scenery.free(state.prev.img); state.prev = null; }
+    function dropStill() { Euclid.scenery.free(options.still); options.still = null; }
 
     function since() { return now - state.at; }
 
     // fade: 前の場面を、うすく残しながら変わる
     function go(scene, fade) {
-      state.prev = fade ? { at: now, img: copy() } : null;
+      dropPrev();
+      if (fade) state.prev = { at: now, img: copy() };
       state.scene = scene;
       state.at = now;
       state.pressed = false;
       tap.reset();
       if (scene === 'port') { state.rope = { hoist: 0, pull: 0 }; state.grab = null; state.upAt = null; state.touchedAt = now; state.jolts = []; }
-      if (scene === 'shore') place.drop(['portBack', 'portFront']); // もう使わない景色（いっぺんに持ちつづけると、メモリが重い）
-      if (scene === 'dawn') place.drop(['shore', 'shoreLate', 'night', 'nightLand']);
+      // もう使わない絵は、場面が変わるたびに捨てる（いっぺんに持ちつづけると、メモリが重い）
+      if (scene !== 'lift') dropStill();
+      if (scene === 'shore') place.drop(['portBack', 'portFront']);
+      if (scene === 'night') place.drop(['shore', 'shoreLate']);
+      if (scene === 'dawn') place.drop(['night', 'nightLand']);
       if (scene === 'dawn' && options.onSeen) options.onSeen();
     }
 
@@ -670,7 +680,7 @@
       sound.tick(state.scene === 'port' && state.upAt !== null ? 'up' : state.scene, state.scene === 'port' && state.upAt !== null ? now - state.upAt : since());
       if (!state.prev) return;
       const a = 1 - (now - state.prev.at) / data.FADE;
-      if (a <= 0) state.prev = null;
+      if (a <= 0) dropPrev();
       else paste(state.prev.img, smooth(a));
     }
 
@@ -817,6 +827,10 @@
         root.cancelAnimationFrame(rafId);
         sound.stop();
         LISTEN.forEach(function (l) { l[0].removeEventListener(l[1], l[2]); });
+        dropPrev();
+        dropStill();
+        place.close();
+        [sheet, sky].forEach(Euclid.scenery.free);
       },
       // 動作確認用の窓。遊びのロジックからは使わない
       debug: {
