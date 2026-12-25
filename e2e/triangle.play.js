@@ -61,7 +61,7 @@ run(async (browser) => {
       nextReady: !!d.nextReady(), next: d.nextButton(), buttons: d.predictButtons(), stars: s.stars.slice(),
       ids: s.ids.slice(), lens: s.stickLens.slice(), tries: s.tries.map((t) => ({ base: t.base, kind: t.kind, gap: t.gap })),
       compareReady: d.compareReady(), compareButton: d.compareButton(), comparing: s.compareAt >= 0,
-      numbers: !!s.showNumbers, canRearrange: d.canRearrange(), rearrangeButton: d.rearrangeButton(), rearrangeVisible: d.rearrangeVisible(), tryBoxes: s.tries.map((t, i) => d.tryBox(i)), thick: d.thick(),
+      numbers: !!s.showNumbers, canRearrange: d.canRearrange(), rearrangeButton: d.rearrangeButton(), rearrangeVisible: d.rearrangeVisible(), tryBoxes: d.triesVisible() ? s.tries.map((t, i) => d.tryBox(i)) : [], thick: d.thick(),
       scale: d.view.scale, knobR: d.knobR(), demo: !!s.demo, cancels: window.__cancels,
     };
   });
@@ -118,6 +118,9 @@ run(async (browser) => {
     const box = st.tryBoxes.length ? Math.min(...st.tryBoxes.map((b) => near((p) => Math.hypot(Math.max(b.x - p.x, 0, p.x - b.x - b.w), Math.max(b.y - p.y, 0, p.y - b.y - b.h))))) : Infinity;
     assert(gap > st.scale * far && box > 0, `${name}: ボタンと結果の札は、棒に重ならない（ボタンまで ${gap.toFixed(0)}px、札まで ${box.toFixed(0)}px）`);
   };
+
+  // 結果の札は、つなぎかえた結果を見くらべる面1だけに出る（面3は、数字を出さない面）
+  const checkTag = (st, name) => assert(st.face === 0 ? st.tryBoxes.length === st.tries.length && st.tries.length > 0 : st.tryBoxes.length === 0, `${name}: 結果の札は、面1だけに出る（面${st.face + 1}で ${st.tryBoxes.length}まい）`);
 
   const predictAndWait = async (value, name) => {
     let st = await until((s) => !s.title && s.phase === 'predict');
@@ -193,6 +196,7 @@ run(async (browser) => {
     st = await until((s) => s.result);
     assert(st.result && st.result.kind === st.kind, `${name}: 放すと結果（${st.kind}）`);
     checkClear(st, `${name}（結果）`, 1);
+    checkTag(st, name);
     await sleep(500); await shot(`r${st.face}${st.round}-result`);
     return st;
   };
@@ -246,6 +250,7 @@ run(async (browser) => {
     else assert(st.endX < st.Bx, `${name}: 届かない: 先は右はしの手前`);
     assert(st.knobR + st.scale * 0.36 < st.scale * st.gap, `${name}: 取っ手と右はしのしるしは、すきまの中で重ならない大きさ`);
     checkClear(st, `${name}（結果）`, 1);
+    checkTag(st, name);
     await sleep(500); await shot(`r${st.face}${st.round}-result`);
     return st;
   };
