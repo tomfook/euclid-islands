@@ -11,6 +11,7 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
+const { say } = require('../js/lang.js'); // 英語で流すとき（english.js）は、画面の字も英語
 const run = require('./run.js');
 
 const mode = process.argv[2];
@@ -279,7 +280,7 @@ run(async (browser) => {
     await passed(3.8); await shot('gold-dawn');
     const spelled = await page.evaluate(() => Euclid.endingData.letters(innerWidth, innerHeight, true));
     for (const q of spelled) await tap(q);
-    assert(spelled.map((q) => q.c).join('') === 'ありがとう' && await page.evaluate(() => [0, 1, 2, 3, 4].every((i) => Euclid.current.debug.tap.letter(i, 1e9).lit < 1e9)), '金の船出のさいごの字は「ありがとう」で、5文字ともさわると光る');
+    assert(spelled.map((q) => q.c).join('') === say('ありがとう') && await page.evaluate((n) => [...Array(n).keys()].every((i) => Euclid.current.debug.tap.letter(i, 1e9).lit < 1e9), spelled.length), `金の船出のさいごの字は「${say('ありがとう')}」で、どの字もさわると光る`);
     st = await snap();
     await tap(st.button);
     st = await until((s) => s.screen === 'map' && s.canvases === 1, 5000, '地図');

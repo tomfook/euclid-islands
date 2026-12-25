@@ -10,6 +10,7 @@
 
 - `js/main.js` — 起動と、タイトル画面・地図・ゲーム・エンディングの切りかえ（ゲームは `Euclid.games.<名前>.create(canvas, options)` で作る。冒頭のコメントに、切りかえの決まりがある）
 - `js/work-name.js` — 作品名（`Euclid.workName`。ふりがなつきの列は `Euclid.workNameChars`）。画面に出すときはここから読み、直書きしない。改名のときに直すのは、ここと `index.html` の `<title>`（`test/work-name.test.js` が確かめる）
+- `js/lang.js` / `js/lang-en.js` — 画面に出すことば（日本語・英語）の切りかえと、英語の辞書。文はどのゲームでも日本語で書き、字を描く所で `Euclid.lang.say(文)` に通す。辞書の見出しは、日本語の文そのもの（そろっているかは `test/lang.test.js` が確かめる）。題字の行は `js/scenery.js` の `titleRows` で並べる
 - `js/progress.js` — 攻略の記録（攻略したゲームと、完璧に攻略したゲームの名前を `localStorage` に残す。開く動きを見せたボスのとびらと、エンディングをどこまで見せたかも、別の名前で残す）。ゲームは、さいごの面のさいごの問題が解けた瞬間に `options.onClear` を呼ぶ（ゲームを足すときも同じ）。保存するのは `js/main.js` で、地図から入ったときだけ
 - `js/geometry.js` — 共通の幾何計算（単位は「歩」。DOM に触れない）
 - `js/star-run.js` — 星の数え方（ゲームごとの星の数と、通しで全部取ったか。DOM に触れない）。星の絵は `js/scenery.js`

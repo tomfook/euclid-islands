@@ -491,7 +491,10 @@
 
     // ---- 台・発射台・記録・ボタン ----
 
-    function text(s, x, y, size, color) {
+    // room: 使えるはば（省くと、ちぢめない）
+    function text(s, x, y, size, color, room) {
+      s = Euclid.lang.say(s);
+      if (room) size = Math.min(size, room / Euclid.lang.wide(s));
       ctx.fillStyle = color;
       ctx.font = '900 ' + size + 'px ' + FONT;
       ctx.textAlign = 'center';
@@ -500,7 +503,7 @@
     }
     function drawButton(b, s, kind) {
       const ink = A.pill(ctx, b, kind);
-      text(s, b.x + b.w / 2, b.y + b.h / 2 + 1, b.h * 0.42, ink);
+      text(s, b.x + b.w / 2, b.y + b.h / 2 + 1, b.h * 0.42, ink, b.w * 0.9);
     }
 
     function drawTray() {
@@ -587,7 +590,7 @@
           ctx.font = '900 ' + g.R * 0.5 + 'px ' + FONT;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.strokeText(f.text, f.x, f.y + f.vy * t);
+          ctx.strokeText(Euclid.lang.say(f.text), f.x, f.y + f.vy * t);
           text(f.text, f.x, f.y + f.vy * t, g.R * 0.5, '#fff');
         } else {
           ctx.fillStyle = f.color;
@@ -696,18 +699,14 @@
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
       small(Euclid.workName, cx, ty - F * 1.25, F * 0.34);
-      rows.forEach(function (row, ri) {
-        const widths = row.map(function (c) { return (c ? 1.06 : 0.45) * F; });
-        let x = cx - L.sum(widths) / 2;
-        row.forEach(function (c, i) {
-          const px = x + widths[i] / 2, y = ty + ri * F * 1.62 + Math.sin(now * 1.6 + i * 0.5 + ri) * F * 0.03;
-          x += widths[i];
-          if (!c) return;
+      art.titleRows(ctx, rows, F, 1.06, { kana: 0.86, gap: 0.45, text: Euclid.lang.join(TITLE) }).forEach(function (row, ri) {
+        row.forEach(function (c) {
+          const px = cx + c.x, y = ty + ri * F * 1.62 + Math.sin(now * 1.6 + c.i * 0.5 + ri) * F * 0.03;
           ctx.save();
           ctx.translate(px, y + F * 0.13);
-          art.letter(ctx, c[0], c[1] ? F : F * 0.86, { dark: '#0b3a57', mid: '#1f93ad' });
+          art.letter(ctx, c.ch, c.F, { dark: '#0b3a57', mid: '#1f93ad' });
           ctx.restore();
-          if (c[1]) small(c[1], px, y - F * 0.6, F * (c[1].length > 2 ? 0.25 : 0.27));
+          if (c.ruby) small(c.ruby, px, y - F * 0.6, F * (c.ruby.length > 2 ? 0.25 : 0.27));
         });
       });
       ctx.restore();

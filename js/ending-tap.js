@@ -47,7 +47,7 @@
   function dawnHit(p, v) {
     const L = data.letters(v.w, v.h, v.gold);
     for (let i = 0; i < L.length; i++) {
-      if (v.t > data.DAWN.TEXT + i * data.DAWN.LETTER + 0.1 && Math.abs(p.x - L[i].x) <= L[i].F * 0.5 && Math.abs(p.y - L[i].y) <= L[i].F * 0.72) return { kind: 'letter', i: i };
+      if (v.t > data.DAWN.TEXT + i * data.DAWN.LETTER + 0.1 && Math.abs(p.x - L[i].x) <= L[i].half && Math.abs(p.y - L[i].y) <= L[i].F * 0.72) return { kind: 'letter', i: i };
     }
     if (onShip(p, v.ship)) return { kind: 'ship' };
     return { kind: p.y < v.hz ? 'sky' : 'sea' };
@@ -74,7 +74,7 @@
   // random: イルカが出るかどうかの くじ（省くと Math.random）、gold: 金の船出か（空の返事が金の紙と星になり、さいごの字と音が変わる）
   function create(play, random, gold) {
     random = random || Math.random;
-    const tones = gold ? score.GOLD_LETTERS : score.LETTERS, hops = tones.map(spring), sparks = tones.map(function () { return -9; });
+    const tones = score.tones(gold), hops = tones.map(spring), sparks = tones.map(function () { return -9; });
     const kid = { y: 0, v: 0, until: -9 }, hull = spring();
     const acts = {}; // 役ごとの { at: 動きはじめた時刻, last: さいごにさわられた時刻, n: 続けてさわられた回数, y, v: はねる高さと速さ }
     let pops = [], seed = 0, quiet = 0, heard = -9;

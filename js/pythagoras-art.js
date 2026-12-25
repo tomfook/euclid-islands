@@ -414,6 +414,7 @@
   // 丸いボタン（まんなかが b.x, b.y、半径 b.r）。kind: 'cut' / 'back' / 'next'
   function button(ctx, b, kind, label, o) {
     const r = b.r;
+    label = Euclid.lang.say(label);
     ctx.save();
     ctx.translate(b.x, b.y);
     ctx.save();

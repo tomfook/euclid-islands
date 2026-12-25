@@ -777,6 +777,7 @@
 
     function bubble(x, y, text, color, alpha) {
       if (alpha <= 0) return;
+      text = Euclid.lang.say(text);
       ctx.save();
       ctx.globalAlpha = geo.clamp(alpha, 0, 1);
       const fs = geo.clamp(view.w * 0.034, 16, 26);
@@ -827,7 +828,7 @@
       // 宝石箱。中の宝石だけを毎コマ描く
       const top = trayTop() - 6, high = view.trayH + 16;
       art.stamp(ctx, sheet('box', [view.w, view.h, view.dpr, slots.map(function (s) { return s.n; })].join(), function () {
-        return art.sheet(view.w, high, view.dpr, function (c) { c.translate(0, -top); pics.jewelBox(c, slots, slots.map(function (s) { return levels.NAME[s.n]; })); });
+        return art.sheet(view.w, high, view.dpr, function (c) { c.translate(0, -top); pics.jewelBox(c, slots, slots.map(function (s) { return Euclid.lang.say(levels.NAME[s.n]); })); });
       }), 0, top, view.dpr);
       slots.forEach(function (s, i) {
         const held = state.drag && state.drag.n === s.n && state.drag.moved;

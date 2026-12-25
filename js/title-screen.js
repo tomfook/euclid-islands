@@ -26,7 +26,7 @@
   }
   function easeOutBack(x) { return x <= 0 ? 0 : Euclid.games.treasureMap.art.easeOutBack(Math.min(1, x)); }
 
-  // options.onArrive: 地図を下に出すとき。options.onGone: 消えきったとき
+  // options.onGo: はじめるボタンを押したとき。options.onArrive: 地図を下に出すとき。options.onGone: 消えきったとき
   function create(canvas, options) {
     options = options || {};
     const ctx = canvas.getContext('2d');
@@ -74,7 +74,10 @@
       if (e.pointerId !== activePointer) return;
       e.preventDefault();
       activePointer = null;
-      if (state.pressed && data.onButton(lay, eventPoint(e))) state.goAt = now;
+      if (state.pressed && data.onButton(lay, eventPoint(e))) {
+        state.goAt = now;
+        if (options.onGo) options.onGo();
+      }
       state.pressed = false;
     }
 
@@ -259,20 +262,20 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      chars.forEach(function (c, i) {
-        const k = easeOutBack((since - 0.15 - i * 0.08) / 0.45);
+      art.titleRows(ctx, [chars], F, data.PITCH, { text: Euclid.workName })[0].forEach(function (c, i) {
+        const k = easeOutBack((since - 0.15 - i * 0.48 / data.CHARS) / 0.45);
         if (k <= 0) return;
         ctx.save();
-        ctx.translate(t.x + (i - (chars.length - 1) / 2) * F * data.PITCH, t.y + Math.sin(now * 1.6 + i * 0.6) * F * data.BOB);
+        ctx.translate(t.x + c.x, t.y + Math.sin(now * 1.6 + i * 0.6) * F * data.BOB);
         ctx.scale(k, k);
-        art.letter(ctx, c[0], F);
-        if (c[1]) {
+        art.letter(ctx, c.ch, c.F);
+        if (c.ruby) {
           ctx.font = '900 ' + Math.max(11, F * data.RUBY.size) + 'px ' + MINCHO;
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
           ctx.lineWidth = F * 0.05;
-          ctx.strokeText(c[1], 0, -F * data.RUBY.up);
+          ctx.strokeText(c.ruby, 0, -F * data.RUBY.up);
           ctx.fillStyle = '#0f4c7d';
-          ctx.fillText(c[1], 0, -F * data.RUBY.up);
+          ctx.fillText(c.ruby, 0, -F * data.RUBY.up);
         }
         ctx.restore();
       });

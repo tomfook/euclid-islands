@@ -139,7 +139,7 @@
     function drawName(isl) {
       const n = landData.nameSign(isl);
       art.wood(ctx, n.x, n.y, n.w, n.h, { dark: true, line: '#7d4c22' });
-      ruby(isl.name, n.x, n.y + n.h * 0.16, n.F, MINCHO, '#fff8e2');
+      ruby(isl.name, n.x, n.y + n.h * (Euclid.lang.now() === 'ja' ? 0.16 : 0.03), n.F * (Euclid.lang.now() === 'ja' ? 1 : 1.12), MINCHO, '#fff8e2'); // 英語は、ふりがなが無いのでまんなかに
     }
 
     // 題名の札
@@ -845,11 +845,11 @@
     // 作品名
     function drawHeader() {
       const t = landData.workSign(lay, view.w);
-      const chars = Array.from(Euclid.workName);
-      chars.forEach(function (c, i) {
+      const chars = Euclid.workNameChars.map(function (c) { return [c[0], '']; }); // ここでは、ふりがなを出さない
+      art.titleRows(ctx, [chars], t.F, t.PITCH, { text: Euclid.workName })[0].forEach(function (c) {
         ctx.save();
-        ctx.translate(t.x + (i - (chars.length - 1) / 2) * t.F * t.PITCH, t.y);
-        art.letter(ctx, c, t.F);
+        ctx.translate(t.x + c.x, t.y);
+        art.letter(ctx, c.ch, c.F);
         ctx.restore();
       });
     }

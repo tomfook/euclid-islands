@@ -1496,7 +1496,7 @@
       ctx.textBaseline = 'middle';
       ctx.font = 'bold ' + Math.round(s * 0.38) + 'px ' + FONT;
       const parts = S.msg.split('。').filter(Boolean);
-      const lines = parts.map(function (l, k) { return l + (k < parts.length - 1 && !/[！？]$/.test(l) ? '。' : ''); });
+      const lines = parts.map(Euclid.lang.say).map(function (l, k) { return l + (k < parts.length - 1 && !/[！？!?]$/.test(l) ? Euclid.lang.say('。') : ''); });
       const tw = Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; }));
       const lh = s * 0.5;
       const y = view.oy + (H - 0.55) * s - (lines.length - 1) * lh;
@@ -1507,6 +1507,7 @@
     }
 
     function drawCount(text) {
+      text = Euclid.lang.say(text);
       ctx.font = 'bold ' + Math.round(view.s * 0.45) + 'px ' + FONT;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -1528,7 +1529,7 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = 'bold ' + Math.round(Math.min(b.h * 0.38, s * 0.38)) + 'px ' + FONT;
-      ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2);
+      ctx.fillText(Euclid.lang.say(label), b.x + b.w / 2, b.y + b.h / 2, b.w * 0.92);
       S.buttons.push(b);
     }
 
@@ -1774,7 +1775,7 @@
         crab(p, i, o);
         if (i === 0 && intro) { // 「きみの カニ」の札
           const s0 = W2S({ x: p.x + 0.9, y: p.y - 1.25 + 0.08 * Math.sin(S.t * 4) });
-          const label = 'きみの カニ';
+          const label = Euclid.lang.say('きみの カニ');
           ctx.font = 'bold ' + Math.round(s * 0.34) + 'px ' + FONT;
           const tw = ctx.measureText(label).width;
           ctx.fillStyle = '#fff';
@@ -1948,9 +1949,9 @@
         ctx.shadowColor = 'rgba(10, 70, 110, 0.75)';
         ctx.shadowBlur = 8;
         ctx.font = '900 ' + Math.round(s * 0.62) + 'px ' + FONT;
-        ctx.fillText('こガニたちが でてきたよ！', 0, 0);
+        ctx.fillText(Euclid.lang.say('こガニたちが でてきたよ！'), 0, 0);
         ctx.font = '800 ' + Math.round(s * 0.38) + 'px ' + FONT;
-        ctx.fillText('カニを うごかすと、いろは どうなる？', 0, s * 0.58);
+        ctx.fillText(Euclid.lang.say('カニを うごかすと、いろは どうなる？'), 0, s * 0.58);
         ctx.restore();
       }
       const b = outButton();
@@ -1999,14 +2000,12 @@
       ctx.font = '700 ' + Math.round(F * 0.32) + 'px ' + MINCHO;
       ctx.fillText(Euclid.workName, cx, cy - F * 0.98);
       ctx.globalAlpha = 1;
-      const pitch = F * 1.04;
-      const x0 = cx - (pitch * (TITLE.length - 1)) / 2;
-      for (let i = 0; i < TITLE.length; i++) {
+      art.titleRows(ctx, [Array.from(TITLE).map(function (ch) { return [ch, '']; })], F, 1.04)[0].forEach(function (c) {
         ctx.save();
-        ctx.translate(x0 + i * pitch, cy + Math.sin(S.t * 1.6 + i * 0.5) * F * 0.03);
-        art.letter(ctx, TITLE[i], F, { dark: '#8e2a12', mid: '#e0562c' });
+        ctx.translate(cx + c.x, cy + Math.sin(S.t * 1.6 + c.i * 0.5) * F * 0.03);
+        art.letter(ctx, c.ch, c.F, { dark: '#8e2a12', mid: '#e0562c' });
         ctx.restore();
-      }
+      });
       ctx.restore();
       // はじめるボタン
       const b = titleButton();

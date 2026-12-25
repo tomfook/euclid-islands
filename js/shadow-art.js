@@ -972,7 +972,7 @@
   // 画面の上の説明（木のふだ）
   function hint(ctx, w, h, text) {
     if (!text) return;
-    const lines = text.split('\n');
+    const lines = Euclid.lang.say(text).split('\n');
     let fs = clamp(Math.min(w, h) * 0.03, 14, 21);
     ctx.save();
     ctx.textAlign = 'center';
@@ -1026,6 +1026,7 @@
 
   // 小さい木の名札（まんなかが x, y。画面のはしからは、はみ出さない）
   function tag(ctx, w, x, y, text, size) {
+    text = Euclid.lang.say(text);
     ctx.save();
     ctx.font = '800 ' + size + 'px ' + FONT;
     ctx.textAlign = 'center';

@@ -679,7 +679,7 @@
       const size = geo.clamp(s * 0.27, 13, 19);
       // 光の線は、棒の先からトーテムのほうへのびる。名札は、影のほうに置く
       const p = P(x1, q.h);
-      const text = 'ぼう ' + q.h + 'だん';
+      const text = Euclid.lang.say('ぼう ' + q.h + 'だん');
       ctx.save();
       ctx.font = '800 ' + size + 'px ' + FONT;
       const half = (ctx.measureText(text).width + size) / 2;
@@ -1075,15 +1075,14 @@
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
       small(Euclid.workName, cx, ty - F * 1.2, F * 0.3);
-      rows.forEach(function (row, r) {
-        const pitch = F * 1.05;
-        row.forEach(function (c, i) {
-          const x = cx + (i - (row.length - 1) / 2) * pitch, y = ty + r * F * 1.12 + Math.sin(now * 1.6 + i * 0.5 + r) * F * 0.03;
+      art.titleRows(ctx, rows, F, 1.05, { kana: 0.88 }).forEach(function (row, r) {
+        row.forEach(function (c) {
+          const x = cx + c.x, y = ty + r * F * 1.12 + Math.sin(now * 1.6 + c.i * 0.5 + r) * F * 0.03;
           ctx.save();
           ctx.translate(x, y);
-          art.letter(ctx, c[0], c[1] ? F : F * 0.88, { dark: '#5b1c44', mid: '#cf4a5c' });
+          art.letter(ctx, c.ch, c.F, { dark: '#5b1c44', mid: '#cf4a5c' });
           ctx.restore();
-          if (c[1]) small(c[1], x, y - F * 0.7, F * 0.25);
+          if (c.ruby) small(c.ruby, x, y - F * 0.7, F * 0.25);
         });
       });
       ctx.restore();
@@ -1124,19 +1123,20 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.lineJoin = 'round';
-        const F = W * 0.085, big = Array.from('まつりの はじまり！');
-        big.forEach(function (ch, i) { // 5文字めの あき は、半分のはば
+        const F = W * 0.085, big = Array.from('まつりの はじまり！').map(function (ch) { return ch === ' ' ? null : [ch, '']; });
+        art.titleRows(ctx, [big], F, 0.98, { gap: 0.49 })[0].forEach(function (c) {
           ctx.save();
-          ctx.translate((i - (big.length - 1) / 2 + (i < 4 ? 0.25 : -0.25)) * F * 0.98, Math.sin(now * 2 + i * 0.6) * F * 0.05);
-          art.letter(ctx, ch, F, { dark: '#5b1c44', mid: '#e0562c' });
+          ctx.translate(c.x, Math.sin(now * 2 + c.i * 0.6) * F * 0.05);
+          art.letter(ctx, c.ch, c.F, { dark: '#5b1c44', mid: '#e0562c' });
           ctx.restore();
         });
         ctx.font = '800 ' + Math.round(W * 0.038) + 'px ' + FONT;
         ctx.strokeStyle = 'rgba(40, 14, 50, 0.85)';
         ctx.lineWidth = W * 0.012;
-        ctx.strokeText('みんなを うごかすと、かげは どうなる？', 0, W * 0.1);
+        const ask = Euclid.lang.say('みんなを うごかすと、かげは どうなる？');
+        ctx.strokeText(ask, 0, W * 0.1);
         ctx.fillStyle = '#ffffff';
-        ctx.fillText('みんなを うごかすと、かげは どうなる？', 0, W * 0.1);
+        ctx.fillText(ask, 0, W * 0.1);
         ctx.restore();
       }
       if (t > 2.5 && !ever.kid && !state.drag) {

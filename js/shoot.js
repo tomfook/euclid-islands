@@ -269,7 +269,7 @@
       if (k <= 0) return;
       ctx.save();
       ctx.font = '800 ' + fs + 'px ' + FONT;
-      const text = 'ちかいよ！', w = ctx.measureText(text).width + fs * 1.2, h = fs * 1.8;
+      const text = Euclid.lang.say('ちかいよ！'), w = ctx.measureText(text).width + fs * 1.2, h = fs * 1.8;
       const side = state.boat.x > f.x ? -1 : 1; // 船のいない側に出す
       const cx = Math.max(w / 2 + 6, Math.min(view.w - w / 2 - 6, s.x + side * (w / 2 + r * 0.9)));
       const cy = s.y - r * 2.6;
@@ -330,14 +330,14 @@
       const cx = w / 2, cy = h * 0.22, Wt = Math.min(w * 0.9, 680, h * 1.05);
       pics.small(ctx, cx, cy - Wt * 0.17, Wt * 0.042, Euclid.workName);
       const chars = [['ふ', ''], ['た', ''], ['つ', ''], ['の', ''], ['灯', 'とう'], ['台', 'だい']];
-      const F = Wt / 7.2, pitch = F * 1.06, x0 = cx - (pitch * (chars.length - 1)) / 2;
-      chars.forEach(function (c, i) {
-        const x = x0 + i * pitch, bob = Math.sin(now * 1.6 + i * 0.5) * F * 0.03;
+      const F = Wt / 7.2;
+      art.titleRows(ctx, [chars], F, 1.06, { kana: 0.86 })[0].forEach(function (c) {
+        const x = cx + c.x, bob = Math.sin(now * 1.6 + c.i * 0.5) * F * 0.03;
         ctx.save();
         ctx.translate(x, cy + F * 0.15 + bob);
-        art.letter(ctx, c[0], c[1] ? F : F * 0.86, { dark: '#0b1c4c', mid: '#2a57a8' });
+        art.letter(ctx, c.ch, c.F, { dark: '#0b1c4c', mid: '#2a57a8' });
         ctx.restore();
-        if (c[1]) pics.small(ctx, x, cy - F * 0.57 + bob, F * 0.24, c[1]);
+        if (c.ruby) pics.small(ctx, x, cy - F * 0.57 + bob, F * 0.24, c.ruby);
       });
       // はじめるボタン
       const b = titleButton(), bk = easeOutBack((since - 0.3) / 0.4) * (1 + 0.06 * Math.sin(now * 4));

@@ -50,8 +50,9 @@
 
   // 島の名前の札（まんなか x, y、大きさ w, h、文字の大きさ F）
   function nameSign(isl) {
-    const F = Math.min(isl.nameH * 0.5, isl.w * 0.075, 30);
-    return { x: isl.cx, y: isl.y0 + isl.nameH * 0.52, w: F * 1.04 * isl.name.length + F, h: F * 2.05, F: F };
+    const n = map.units(isl.name); // 英語の名前は長いので、字を小さくする（左上の、エンディングの船にかからない）
+    const F = Math.min(isl.nameH * 0.5, isl.w * 0.075, 30, n > 3 ? isl.w * 0.3 / (1.04 * n + 1) : Infinity);
+    return { x: isl.cx, y: isl.y0 + isl.nameH * 0.52, w: F * 1.04 * n + F, h: F * 2.05, F: F };
   }
 
   // 作品名の文字の大きさと高さ

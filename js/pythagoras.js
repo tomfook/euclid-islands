@@ -763,14 +763,14 @@
       const cx = w / 2, cy = h * 0.2, Wt = Math.min(w * 0.9, 680, h * 0.85);
       pics.small(ctx, cx, cy - Wt * 0.17, Wt * 0.042, Euclid.workName);
       const chars = [['大', 'おお'], ['き', ''], ['な', ''], ['帆', 'ほ']];
-      const F = Wt / 5.6, pitch = F * 1.06, x0 = cx - (pitch * (chars.length - 1)) / 2;
-      chars.forEach(function (c, i) {
-        const x = x0 + i * pitch, bob = Math.sin(now * 1.6 + i * 0.5) * F * 0.03;
+      const F = Wt / 5.6;
+      art.titleRows(ctx, [chars], F, 1.06, { kana: 0.86 })[0].forEach(function (c) {
+        const x = cx + c.x, bob = Math.sin(now * 1.6 + c.i * 0.5) * F * 0.03;
         ctx.save();
         ctx.translate(x, cy + F * 0.15 + bob);
-        art.letter(ctx, c[0], c[1] ? F : F * 0.86);
+        art.letter(ctx, c.ch, c.F);
         ctx.restore();
-        if (c[1]) pics.small(ctx, x, cy - F * 0.55 + bob, F * 0.22, c[1]);
+        if (c.ruby) pics.small(ctx, x, cy - F * 0.55 + bob, F * 0.22, c.ruby);
       });
       // はじめるボタン
       const b = titleButton();

@@ -6,17 +6,18 @@
 // ゲームを足すときは、ここの built を true にして、main.js の GAMES に足し、island-map.js の drawIcon に絵を足す。
 // 並びは docs/PROJECT_SUMMARY.md の表の順（鏡の島では、ひかりの洞窟（laser）を水くみ（water）より前に置く）。
 // 遊ぶ順番はしばらない（どの場所からでも選べる）。
-// 題名と島の名前は [文字, ふりがな] の列で持つ。
+// 題名と島の名前は [文字, ふりがな] の列で持つ。layout が返すときに、いまのことばに直す（英語では、名前ぜんぶで1つのかたまり。lang.js の name）。
 (function (root, factory) {
   'use strict';
-  const api = factory();
-  if (typeof module === 'object' && module.exports) {
+  const node = typeof module === 'object' && module.exports;
+  const api = factory(node ? require('./lang.js') : root.Euclid.lang);
+  if (node) {
     module.exports = api;
   } else {
     root.Euclid = root.Euclid || {};
     root.Euclid.islandMapData = api;
   }
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : this, function (lang) {
   'use strict';
 
   const ISLANDS = [
@@ -53,10 +54,18 @@
 
   const MIN_SPOT_R = 26; // 指で押せる大きさ（これより小さくしない）
 
+  const LONG = 7; // 英語の題名が、これより長ければ（日本語の文字いくつぶんか）、字を小さくする
+
+  // 名前のはば（文字いくつぶんか）
+  // 英語は、字の間をあけず、少し小さく描く（island-map.js の ruby）
+  function units(chars) { return lang.now() === 'ja' ? chars.length : lang.wide(lang.join(chars)) * 0.87; }
+
   // 題名の文字の大きさと、札のはば。島のはばでも抑える（長い題名が、となりの場所の丸にかくれない）
   function labelSize(title, r, islandW) {
-    const F = Math.max(11, Math.min(r * 0.42, 20, islandW * 0.05));
-    return { F: F, w: F * 1.04 * title.length + F * 0.7 };
+    const n = units(title);
+    let F = Math.max(11, Math.min(r * 0.42, 20, islandW * 0.05));
+    if (lang.now() !== 'ja') F *= Math.min(1, LONG / n);
+    return { F: F, w: F * 1.04 * n + F * 0.7 };
   }
 
   // 1つの島の場所を、左から順に、上下にずらして並べる。
@@ -66,11 +75,11 @@
     let down = cy + ry * 0.22;
     isl.slots.forEach(function (s, k) {
       if (!wide || k % 2 || !s.title) return; // 縦長なら横に広いので、かからない
-      const F = labelSize(s.title, r, islandW).F;
+      const F = labelSize(lang.name(s.title), r, islandW).F;
       down = Math.max(down, up + r + F * 2.5 + r * 1.22 + 4); // 札の下のはしと、はたの上のはしの間を、4あける
     });
     const spots = isl.slots.map(function (s, k) {
-      return { key: s.key, built: s.built, boss: !!s.boss, title: s.title || null, island: isl.key, index: k, x: x0 + step * k, y: k % 2 ? down : up, r: r };
+      return { key: s.key, built: s.built, boss: !!s.boss, title: s.title ? lang.name(s.title) : null, island: isl.key, index: k, x: x0 + step * k, y: k % 2 ? down : up, r: r };
     });
     return { spots: spots, bottom: Math.max.apply(null, spots.map(function (s) { return s.y + r + (s.title ? labelSize(s.title, r, islandW).F * 2.5 : 0); })) };
   }
@@ -100,7 +109,7 @@
       let mine = put(r);
       // 下の列を下げても島からはみ出すなら、入るまで札を小さくする（スマホの横長の画面）
       while (wide && r > MIN_SPOT_R && mine.bottom > cy + ry * 0.9) { r = Math.max(MIN_SPOT_R, r - 1); mine = put(r); }
-      islands.push({ key: isl.key, name: isl.name, x0: x0, y0: y0, w: cellW, h: cellH, nameH: nameH, cx: cx, cy: cy, rx: rx, ry: ry });
+      islands.push({ key: isl.key, name: lang.name(isl.name), x0: x0, y0: y0, w: cellW, h: cellH, nameH: nameH, cx: cx, cy: cy, rx: rx, ry: ry });
       mine.spots.forEach(function (s) { spots.push(s); });
     });
     return { wide: wide, header: header, islands: islands, spots: spots };
@@ -190,5 +199,5 @@
     return out;
   }
 
-  return { ISLANDS: ISLANDS, MIN_SPOT_R: MIN_SPOT_R, layout: layout, label: label, flagBox: flagBox, door: door, open: open, openBosses: openBosses, spotAt: spotAt, ship: ship, onShip: onShip, builtKeys: builtKeys };
+  return { ISLANDS: ISLANDS, MIN_SPOT_R: MIN_SPOT_R, units: units, layout: layout, label: label, flagBox: flagBox, door: door, open: open, openBosses: openBosses, spotAt: spotAt, ship: ship, onShip: onShip, builtKeys: builtKeys };
 });

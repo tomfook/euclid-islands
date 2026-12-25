@@ -25,6 +25,8 @@
 
   const MUTE = 'euclid-islands:muted'; // エンディングの音を消しているか（'1' なら消す）。設定なので、記録を消しても残す
 
+  const LANG = 'euclid-islands:lang'; // 画面のことば（'ja' か 'en'。lang.js）。設定なので、記録を消しても残す
+
   // getStorage: localStorage を返す関数（取り出すだけで例外になることがあるので、使うたびに呼ぶ）
   function create(getStorage) {
     function read(key) {
@@ -82,13 +84,22 @@
       }
     }
 
-    // 記録を消すと、音の設定のほかは全部消える（ボスのとびらが開く動きや、船が来る動きも、また見せる）
+    // 選んだことば。まだ選んでいなければ null
+    function lang() {
+      try { return getStorage().getItem(LANG); } catch (e) { return null; }
+    }
+    // 書けなくても、いま開いているページのことばは main.js が覚えている
+    function setLang(to) {
+      try { getStorage().setItem(LANG, to); } catch (e) { /* 次に開くと、日本語にもどる */ }
+    }
+
+    // 記録を消すと、音とことばの設定のほかは全部消える（ボスのとびらが開く動きや、船が来る動きも、また見せる）
     function clear() { [cleared, perfect, doors, ending].forEach(function (r) { r.clear(); }); }
 
     return {
       list: cleared.list, add: cleared.add, perfects: perfect.list, addPerfect: perfect.add,
       doorsSeen: doors.list, seeDoor: doors.add, endingSeen: ending.list, seeEnding: ending.add,
-      clear: clear, muted: muted, setMuted: setMuted,
+      clear: clear, muted: muted, setMuted: setMuted, lang: lang, setLang: setLang,
     };
   }
 

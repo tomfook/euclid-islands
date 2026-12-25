@@ -63,7 +63,28 @@
   #mute .off, #mute[aria-pressed=true] .on { display: none; }
   #mute[aria-pressed=true] .off { display: inline; }
   #mute[aria-pressed=true] { border-color: #8a8a8a; background: rgba(226, 226, 226, 0.92); color: #6a6a6a; }
-  #mute[hidden], #toMap[hidden], #wipe[hidden], #ask[hidden] { display: none; }
+  #mute[hidden], #toMap[hidden], #wipe[hidden], #lang[hidden], #ask[hidden] { display: none; }
+  /* ことばを切りかえるボタン。両方を並べ、いまのことばをぬる。右下の花の上に置く（上のすみは、題名のふりがなにかかる） */
+  #lang {
+    position: fixed;
+    right: 16px;
+    bottom: max(96px, 20vh);
+    bottom: max(96px, 20dvh);
+    height: 44px;
+    padding: 4px;
+    display: flex;
+    border: 2px solid #a9772f;
+    border-radius: 22px;
+    background: rgba(255, 246, 220, 0.94);
+    color: #8a6a3a;
+    font: 800 15px "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", system-ui, sans-serif;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #lang span { padding: 0 13px; line-height: 32px; border-radius: 16px; }
+  #lang[aria-pressed=false] .ja, #lang[aria-pressed=true] .en { background: #2f8fc0; color: #fff; }
   /* 攻略の記録を消すボタンと、確かめる画面 */
   #wipe {
     position: fixed;
@@ -108,6 +129,7 @@
   }
   #ask h2 { margin: 0 0 10px; font-size: min(24px, 6.2vw); line-height: 1.8; white-space: nowrap; }
   #ask p { margin: 0 0 20px; font-size: min(17px, 4.3vw); line-height: 2; white-space: nowrap; }
+  html[lang=en] #ask h2, html[lang=en] #ask p { white-space: pre-line; line-height: 1.5; }
   #ask .buttons { display: flex; gap: 16px; }
   #ask button {
     flex: 1;
@@ -128,7 +150,7 @@
 <body>
 <canvas id="stage"></canvas>
 <!-- 地図へ戻るボタン。canvas に描かず、別の要素にする（理由は js/main.js） -->
-<button id="toMap" type="button" hidden>◀ ちず</button>
+<button id="toMap" type="button" data-say="◀ ちず" hidden>◀ ちず</button>
 <!-- エンディングの音を消す・出す。エンディングのあいだだけ出る -->
 <button id="mute" type="button" aria-label="おとを けす" aria-pressed="false" hidden>
   <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -137,20 +159,24 @@
     <path class="off" d="M17.5 10l5.5 6M23 10l-5.5 6" stroke="#c2412e"/>
   </svg>
 </button>
+<!-- ことばを切りかえる。タイトル画面のあいだだけ出る（文字は、どちらのことばのときも両方見せる） -->
+<button id="lang" type="button" aria-label="Language / ことば" aria-pressed="false" hidden><span class="ja" lang="ja">にほんご</span><span class="en" lang="en">English</span></button>
 <!-- 攻略の記録を消す。地図で、攻略が1つでもあるときだけ出る -->
-<button id="wipe" type="button" hidden>きろくを けす</button>
+<button id="wipe" type="button" data-say="きろくを けす" hidden>きろくを けす</button>
 <div id="ask" role="dialog" aria-modal="true" aria-labelledby="askTitle" hidden>
   <div>
-    <h2 id="askTitle"><ruby>記録<rt>きろく</rt></ruby>を ぜんぶ<ruby>消<rt>け</rt></ruby>す？</h2>
-    <p>はたと とびらの<ruby>光<rt>ひかり</rt></ruby>が なくなるよ。<br><ruby>元<rt>もと</rt></ruby>には もどせないよ。</p>
+    <h2 id="askTitle" data-say="記録を ぜんぶ消す？"><ruby>記録<rt>きろく</rt></ruby>を ぜんぶ<ruby>消<rt>け</rt></ruby>す？</h2>
+    <p data-say="はたと とびらの光が なくなるよ。&#10;元には もどせないよ。">はたと とびらの<ruby>光<rt>ひかり</rt></ruby>が なくなるよ。<br><ruby>元<rt>もと</rt></ruby>には もどせないよ。</p>
     <div class="buttons">
-      <button id="askNo" type="button">やめる</button>
-      <button id="askYes" type="button"><ruby>消<rt>け</rt></ruby>す</button>
+      <button id="askNo" type="button" data-say="やめる">やめる</button>
+      <button id="askYes" type="button" data-say="消す"><ruby>消<rt>け</rt></ruby>す</button>
     </div>
   </div>
 </div>
 <!-- file:// で開いても動くよう、ES modules ではなく通常のスクリプトを順に読む -->
 <script src="js/work-name.js"></script>
+<script src="js/lang-en.js"></script>
+<script src="js/lang.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/geometry.js"></script>
 <script src="js/scenery.js"></script>

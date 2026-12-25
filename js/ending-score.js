@@ -50,6 +50,8 @@
   // 夜明けの字の音（1文字に1つ）。さわったときも、同じ音で鳴る（ending-tap.js）
   const LETTERS = ['G5', 'C6', 'D6', 'E6', 'G6', 'C7'].map(midi);
   const GOLD_LETTERS = ['G5', 'C6', 'E6', 'G6', 'C7'].map(midi); // 金の船出の字
+  // さいごの字の音の列。英語では字の数が変わるので、字の数に合うほうを使う
+  function tones(gold) { return data.letters(1, 1, gold).length === GOLD_LETTERS.length ? GOLD_LETTERS : LETTERS; }
 
   function add(out, t, v, n, d, g) { out.push({ t: t, v: v, n: n, d: d, g: g }); }
   function strum(out, t, v, ns, d, g, gap) { ns.forEach(function (n, i) { add(out, t + i * (gap || 0), v, n, d, g); }); }
@@ -168,7 +170,7 @@
   function dawn(loops, gold) {
     const out = [], B = data.BEAT.NIGHT, T0 = data.DAWN.TEXT;
     strum(out, 0, 'pad', [48, 55, 60, 64], T0, 0.2);
-    (gold ? GOLD_LETTERS : LETTERS).forEach(function (n, i) { add(out, T0 + i * data.DAWN.LETTER, 'bell', n, 1.2, 0.5); add(out, T0 + i * data.DAWN.LETTER, 'marimba', n, 0.4, 0.3); });
+    tones(gold).forEach(function (n, i) { add(out, T0 + i * data.DAWN.LETTER, 'bell', n, 1.2, 0.5); add(out, T0 + i * data.DAWN.LETTER, 'marimba', n, 0.4, 0.3); });
     for (let k = 0; k < loops; k++) {
       const t0 = T0 + (2 + k * 18) * B; // くり返しのあいだに、2拍あける
       line(DAWN).forEach(function (e) { add(out, t0 + e.b * B, 'box', e.n, e.d * B + 0.5, 0.4); });
@@ -219,7 +221,7 @@
     line(NIGHT).forEach(function (e) { if (e.b >= 16 && e.b < 24) { add(all.night, T0 + e.b * N, 'brass', e.n, e.d * N * 0.95, 0.55); add(all.night, T0 + e.b * N, 'flute', e.n + 12, e.d * N * 0.95, 0.3); } });
     for (let i = 0; i < 17; i++) add(all.night, F.ALL + 0.5 + i * N / 2, 'box', [96, 91, 88, 93, 84][i % 5], 0.8, 0.26 * (1 - i / 26));
     // 夜明け。さいごの字で、ラッパがひびく
-    const d0 = D0 + (GOLD_LETTERS.length - 1) * data.DAWN.LETTER;
+    const d0 = D0 + (tones(true).length - 1) * data.DAWN.LETTER;
     strum(all.dawn, d0, 'brass', [60, 64, 67, 72, 76], N * 1.1, 0.5); strum(all.dawn, d0, 'harp', run, 1.2, 0.35, 0.04); add(all.dawn, d0, 'crash', null, 2.2, 0.45); add(all.dawn, d0, 'taiko', null, 0.5, 0.7);
   }
 
@@ -234,5 +236,5 @@
   // 帆が hoist まで上がったときの、音の高さ（はしごの何段めか）
   function rung(hoist) { return Math.min(LADDER.length - 1, Math.floor(hoist * LADDER.length)); }
 
-  return { build: build, event: event, LOOP: LOOP, port: port, dawn: dawn, midi: midi, chord: chord, line: line, LADDER: LADDER, LETTERS: LETTERS, GOLD_LETTERS: GOLD_LETTERS, rung: rung, MARCH: MARCH, MARCH_CHORDS: MARCH_CHORDS, NIGHT: NIGHT, NIGHT_CHORDS: NIGHT_CHORDS, DAWN: DAWN, DAWN_CHORDS: DAWN_CHORDS };
+  return { build: build, event: event, LOOP: LOOP, port: port, dawn: dawn, midi: midi, chord: chord, line: line, LADDER: LADDER, LETTERS: LETTERS, GOLD_LETTERS: GOLD_LETTERS, tones: tones, rung: rung, MARCH: MARCH, MARCH_CHORDS: MARCH_CHORDS, NIGHT: NIGHT, NIGHT_CHORDS: NIGHT_CHORDS, DAWN: DAWN, DAWN_CHORDS: DAWN_CHORDS };
 });
