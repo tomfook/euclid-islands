@@ -890,7 +890,7 @@
       ctx.font = '800 ' + t.fs + 'px ' + FONT;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(off ? 'ひを けす' : 'ひを つける', t.x, t.y + 1);
+      ctx.fillText(Euclid.lang.say(off ? 'ひを けす' : 'ひを つける'), t.x, t.y + 1);
       ctx.restore();
     }
 

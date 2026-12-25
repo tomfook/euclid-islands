@@ -149,3 +149,20 @@ test('花火が開く時刻は、どれも曲の拍の上。見送りは、ち�
   for (const b of opens) assert.ok(near(b, Math.round(b), 1e-6), `拍からずれた: ${b}`);
   assert.ok(near(D.BEAT.SHORE * 24, D.SHORE));
 });
+
+test('金の船出になるのは、11本とも特別なはたのときだけ', () => {
+  assert.equal(D.golden([]), false);
+  for (const k of D.KEYS) assert.equal(D.golden(D.KEYS.filter((q) => q !== k)), false, `${k} が足りない`);
+  assert.equal(D.golden(D.KEYS.slice().reverse()), true);
+});
+
+test('金の船の、ほばしらの先の星が、どの画面でも上に切れず、さいごの字と「ちず」ボタンにかからない', () => {
+  const [up, r] = D.SHIP.STAR, big = r * 1.17; // 白いふちまで
+  for (const [w, h] of SIZES) {
+    const at = `${w}x${h}`, map = M.ship(w, h);
+    assert.ok(map.y + (up - big) * map.s >= 0, `${at}: 地図`);
+    for (const [name, p] of [['港', D.portShip(w, h)], ['見送り', D.shore(w, h, 5).ship], ['花火', D.nightShip(w, h, 0)]]) assert.ok(p.y + (up - big) * p.s > 46, `${at}: ${name}`);
+    const p = D.dawnShip(w, h, 9), F = D.letters(w, h)[0].F;
+    assert.ok(p.y + (up - big) * p.s > h * 0.18 + F * 0.8, `${at}: 夜明けの字`);
+  }
+});

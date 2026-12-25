@@ -49,6 +49,9 @@
 
   // 夜明けの字の音（1文字に1つ）。さわったときも、同じ音で鳴る（ending-tap.js）
   const LETTERS = ['G5', 'C6', 'D6', 'E6', 'G6', 'C7'].map(midi);
+  const GOLD_LETTERS = ['G5', 'C6', 'E6', 'G6', 'C7'].map(midi); // 金の船出の字
+  // さいごの字の音の列。英語では字の数が変わるので、字の数に合うほうを使う
+  function tones(gold) { return data.letters(1, 1, gold).length === GOLD_LETTERS.length ? GOLD_LETTERS : LETTERS; }
 
   function add(out, t, v, n, d, g) { out.push({ t: t, v: v, n: n, d: d, g: g }); }
   function strum(out, t, v, ns, d, g, gap) { ns.forEach(function (n, i) { add(out, t + i * (gap || 0), v, n, d, g); }); }
@@ -164,10 +167,10 @@
   }
 
   // 夜明け。さいごの字は、1文字に1つの音。ボタンを押すまで、オルゴールがくり返す（loops 回ぶん作る）
-  function dawn(loops) {
+  function dawn(loops, gold) {
     const out = [], B = data.BEAT.NIGHT, T0 = data.DAWN.TEXT;
     strum(out, 0, 'pad', [48, 55, 60, 64], T0, 0.2);
-    LETTERS.forEach(function (n, i) { add(out, T0 + i * data.DAWN.LETTER, 'bell', n, 1.2, 0.5); add(out, T0 + i * data.DAWN.LETTER, 'marimba', n, 0.4, 0.3); });
+    tones(gold).forEach(function (n, i) { add(out, T0 + i * data.DAWN.LETTER, 'bell', n, 1.2, 0.5); add(out, T0 + i * data.DAWN.LETTER, 'marimba', n, 0.4, 0.3); });
     for (let k = 0; k < loops; k++) {
       const t0 = T0 + (2 + k * 18) * B; // くり返しのあいだに、2拍あける
       line(DAWN).forEach(function (e) { add(out, t0 + e.b * B, 'box', e.n, e.d * B + 0.5, 0.4); });
@@ -186,7 +189,7 @@
   // くり返す場面。start: くり返しの頭の時刻、len: 1回の長さ（秒）。1回ぶんだけ作り、あとは event が時刻をずらして返す（待っていても、曲が終わらない）
   const LOOP = {
     port: { start: 0, len: 16 * data.BEAT.SHORE },
-    dawn: { start: data.DAWN.TEXT + 2 * data.BEAT.NIGHT, len: 18 * data.BEAT.NIGHT }, // さいごの字の6音は、くり返さない
+    dawn: { start: data.DAWN.TEXT + 2 * data.BEAT.NIGHT, len: 18 * data.BEAT.NIGHT }, // さいごの字の音は、くり返さない
   };
 
   // sheet（build の返り値）の、場面 name の i 番めの音。くり返さない場面では、終わると null
@@ -200,8 +203,32 @@
     return Object.assign({}, e, { t: e.t + Math.floor((i - from) / n) * loop.len });
   }
 
-  function build(w, h) {
-    const all = { lift: lift(), port: port(4), up: up(), shore: shore(w, h), night: night(), dawn: dawn(1) };
+  // 金の船出で、上に重ねる音（曲と長さは変えない。夜明けは、くり返しの頭より前にだけ足す）
+  function gild(all, w, h) {
+    const L = data.LIFT, F = data.FIRE, B = data.BEAT.SHORE, N = data.BEAT.NIGHT, T0 = data.BEAT.FIRST_OPEN, D0 = data.DAWN.TEXT;
+    const run = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
+    // 11この星がそろって、船が金になる
+    const t0 = L.FIRST + 10 * L.STEP + L.FLY - 0.1;
+    strum(all.lift, t0, 'harp', run, 1.2, 0.45, 0.045); strum(all.lift, t0 + 0.45, 'bell', [84, 88, 91, 96], 1.6, 0.4, 0.03); strum(all.lift, t0 + 0.45, 'brass', [60, 64, 67, 72], 0.35, 0.4); add(all.lift, t0 + 0.45, 'crash', null, 1.8, 0.4);
+    // 帆が上がる
+    [0, data.PORT.GO].forEach(function (t) { strum(all.up, t, 'bell', [84, 88, 91, 96], 1.6, 0.32, 0.04); strum(all.up, t + 0.1, 'harp', run, 1, 0.3, 0.04); });
+    // 見送り。はじめから、すずとラッパが歌う
+    line(MARCH).forEach(function (e) { add(all.shore, e.b * B, 'bell', e.n + 12, e.d * B, 0.24); if (e.b < 16) add(all.shore, e.b * B, 'brass', e.n, e.d * B * 0.85, 0.26); });
+    const s0 = data.passAt(w, h, 0) - 0.1; // 石像が金になる
+    strum(all.shore, s0, 'harp', [79, 84, 88, 91, 96], 1, 0.4, 0.06); add(all.shore, s0 + 0.3, 'bell', 100, 1, 0.3);
+    // 花火。1発ごとに、すず。さいごは、ラッパがもう1段高く歌い、金の雨のあいだ、すずが降る
+    data.ORDER.forEach(function (_, i) { const t = data.fireAt(i) + F.RISE; strum(all.night, t + 0.12, 'bell', [84 + [0, 4, 7][i % 3], 96], 0.9, 0.2, 0.09); add(all.night, t + 0.3, 'crackle', null, 0.9, 0.35); });
+    line(NIGHT).forEach(function (e) { if (e.b >= 16 && e.b < 24) { add(all.night, T0 + e.b * N, 'brass', e.n, e.d * N * 0.95, 0.55); add(all.night, T0 + e.b * N, 'flute', e.n + 12, e.d * N * 0.95, 0.3); } });
+    for (let i = 0; i < 17; i++) add(all.night, F.ALL + 0.5 + i * N / 2, 'box', [96, 91, 88, 93, 84][i % 5], 0.8, 0.26 * (1 - i / 26));
+    // 夜明け。さいごの字で、ラッパがひびく
+    const d0 = D0 + (tones(true).length - 1) * data.DAWN.LETTER;
+    strum(all.dawn, d0, 'brass', [60, 64, 67, 72, 76], N * 1.1, 0.5); strum(all.dawn, d0, 'harp', run, 1.2, 0.35, 0.04); add(all.dawn, d0, 'crash', null, 2.2, 0.45); add(all.dawn, d0, 'taiko', null, 0.5, 0.7);
+  }
+
+  // w, h: 画面の大きさ、gold: 金の船出か
+  function build(w, h, gold) {
+    const all = { lift: lift(), port: port(4), up: up(), shore: shore(w, h), night: night(), dawn: dawn(1, gold) };
+    if (gold) gild(all, w, h);
     Object.keys(all).forEach(function (k) { all[k].sort(function (a, b) { return a.t - b.t; }); });
     return all;
   }
@@ -209,5 +236,5 @@
   // 帆が hoist まで上がったときの、音の高さ（はしごの何段めか）
   function rung(hoist) { return Math.min(LADDER.length - 1, Math.floor(hoist * LADDER.length)); }
 
-  return { build: build, event: event, LOOP: LOOP, port: port, dawn: dawn, midi: midi, chord: chord, line: line, LADDER: LADDER, LETTERS: LETTERS, rung: rung, MARCH: MARCH, MARCH_CHORDS: MARCH_CHORDS, NIGHT: NIGHT, NIGHT_CHORDS: NIGHT_CHORDS, DAWN: DAWN, DAWN_CHORDS: DAWN_CHORDS };
+  return { build: build, event: event, LOOP: LOOP, port: port, dawn: dawn, midi: midi, chord: chord, line: line, LADDER: LADDER, LETTERS: LETTERS, GOLD_LETTERS: GOLD_LETTERS, tones: tones, rung: rung, MARCH: MARCH, MARCH_CHORDS: MARCH_CHORDS, NIGHT: NIGHT, NIGHT_CHORDS: NIGHT_CHORDS, DAWN: DAWN, DAWN_CHORDS: DAWN_CHORDS };
 });

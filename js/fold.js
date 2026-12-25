@@ -525,7 +525,10 @@
       ctx.restore();
     }
 
-    function text(s, x, y, size, fill, edge, align) {
+    // room: 使えるはば（省くと、ちぢめない）
+    function text(s, x, y, size, fill, edge, align, room) {
+      s = Euclid.lang.say(s);
+      if (room) size = Math.min(size, room / Euclid.lang.wide(s));
       ctx.font = '800 ' + Math.round(size) + 'px ' + FONT;
       ctx.textAlign = align || 'center';
       ctx.textBaseline = 'middle';
@@ -891,7 +894,7 @@
         ctx.setLineDash([z * 0.13, z * 0.09]);
         L.lines(L.WAYS_MAKE[b.key][0]).forEach(function (q) { creaseLine(q, function (p) { return { x: (p.x - L.C) * z / L.N, y: oy + (p.y - L.C) * z / L.N }; }); });
         ctx.setLineDash([]);
-        text({ V: 'たて', H: 'よこ', A: 'ななめ', Z: 'ななめ', Q: '4つおり', E: '8つおり', N: 'おらない' }[b.key], 0, b.h / 2 - F * 0.95, F, '#5a3d1c');
+        text({ V: 'たて', H: 'よこ', A: 'ななめ', Z: 'ななめ', Q: '4つおり', E: '8つおり', N: 'おらない' }[b.key], 0, b.h / 2 - F * 0.95, F, '#5a3d1c', '', '', b.w * 0.92);
         ctx.restore();
       });
     }
@@ -1047,15 +1050,14 @@
       pics.small(ctx, cx, cy - W * 0.18, W * 0.042, Euclid.workName);
       const chars = [['ま', ''], ['つ', ''], ['り', ''], ['の', ''], ['切', 'き'], ['り', ''], ['紙', 'がみ']];
       const F = W / 8;
-      const x0 = cx - (F * 1.04 * (chars.length - 1)) / 2;
-      chars.forEach(function (c, i) {
-        const x = x0 + i * F * 1.04;
-        const bob = Math.sin(now * 2 + i * 0.6) * 2;
+      art.titleRows(ctx, [chars], F, 1.04, { kana: 0.9 })[0].forEach(function (c) {
+        const x = cx + c.x;
+        const bob = Math.sin(now * 2 + c.i * 0.6) * 2;
         ctx.save();
         ctx.translate(x, cy + bob);
-        art.letter(ctx, c[0], c[1] ? F : F * 0.9, pics.INK);
+        art.letter(ctx, c.ch, c.F, pics.INK);
         ctx.restore();
-        if (c[1]) pics.small(ctx, x, cy - F * 0.7 + bob, F * 0.25, c[1]);
+        if (c.ruby) pics.small(ctx, x, cy - F * 0.7 + bob, F * 0.25, c.ruby);
       });
       // 切り紙が3まい、ひもにつるしてある
       const b = titleButton();

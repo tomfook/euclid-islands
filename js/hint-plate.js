@@ -15,6 +15,7 @@
 
   function draw(ctx, w, h, lines) {
     if (!lines.length) return;
+    lines = lines.map(Euclid.lang.say);
     let fs = size(w, h);
     const boxH = height(fs, lines.length);
     ctx.save();

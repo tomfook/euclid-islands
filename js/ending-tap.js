@@ -43,11 +43,11 @@
     return (dx < 1.18 && dy > -0.4 && dy < 0.38) || (dx < 0.74 && dy > -2.1 && dy <= -0.4);
   }
 
-  // 夜明けで、さわった所に何があるか。v: { w, h, t: 場面が始まってからの秒, ship: 船（dawnShip）, hz: 水平線の高さ }
+  // 夜明けで、さわった所に何があるか。v: { w, h, t: 場面が始まってからの秒, ship: 船（dawnShip）, hz: 水平線の高さ, gold: 金の船出か }
   function dawnHit(p, v) {
-    const L = data.letters(v.w, v.h);
+    const L = data.letters(v.w, v.h, v.gold);
     for (let i = 0; i < L.length; i++) {
-      if (v.t > data.DAWN.TEXT + i * data.DAWN.LETTER + 0.1 && Math.abs(p.x - L[i].x) <= L[i].F * 0.5 && Math.abs(p.y - L[i].y) <= L[i].F * 0.72) return { kind: 'letter', i: i };
+      if (v.t > data.DAWN.TEXT + i * data.DAWN.LETTER + 0.1 && Math.abs(p.x - L[i].x) <= L[i].half && Math.abs(p.y - L[i].y) <= L[i].F * 0.72) return { kind: 'letter', i: i };
     }
     if (onShip(p, v.ship)) return { kind: 'ship' };
     return { kind: p.y < v.hz ? 'sky' : 'sea' };
@@ -71,10 +71,10 @@
   function swing(s, k, c, dt) { for (let i = 0; i < 4; i++) { s.v += (-k * s.y - c * s.v) * (dt / 4); s.y += (s.v * dt) / 4; } }
 
   // play(list): 音を鳴らす。list は [音色, 何秒あと, { n, d, g }] の列（ending-sound.js の 'tap'）
-  // random: イルカが出るかどうかの くじ（省くと Math.random）
-  function create(play, random) {
+  // random: イルカが出るかどうかの くじ（省くと Math.random）、gold: 金の船出か（空の返事が金の紙と星になり、さいごの字と音が変わる）
+  function create(play, random, gold) {
     random = random || Math.random;
-    const hops = score.LETTERS.map(spring), sparks = score.LETTERS.map(function () { return -9; });
+    const tones = score.tones(gold), hops = tones.map(spring), sparks = tones.map(function () { return -9; });
     const kid = { y: 0, v: 0, until: -9 }, hull = spring();
     const acts = {}; // 役ごとの { at: 動きはじめた時刻, last: さいごにさわられた時刻, n: 続けてさわられた回数, y, v: はねる高さと速さ }
     let pops = [], seed = 0, quiet = 0, heard = -9;
@@ -144,7 +144,7 @@
         sound(now, [ding('flute', FIVE[5 + hit.i], 0.7, 0, 0.14), ding('flute', FIVE[7 + hit.i], 0.7, 0.12, 0.24)]);
       },
       letter: function (hit, p, v, now) {
-        const n = score.LETTERS[hit.i];
+        const n = tones[hit.i];
         hops[hit.i].v = -Math.sqrt(STIFF * Math.max(0, HOP * HOP - hops[hit.i].y * hops[hit.i].y)); // 続けてさわっても、HOP より上へは行かない
         if (now - sparks[hit.i] > AGAIN) sparks[hit.i] = now;
         sound(now, [['bell', 0, { n: n, d: 0.9, g: 0.75 }], ['marimba', 0, { n: n, d: 0.4, g: 0.6 }]]);
@@ -209,7 +209,7 @@
       pops.forEach(function (q) {
         if (q.kind !== 'sky') return;
         const a = now - q.at;
-        fx.confetti(ctx, q.x, q.y, a, { n: light ? 12 : 20, seed: q.seed, ang: -Math.PI / 2, spread: TAU * 0.95, power: u * 0.17, size: u * 0.02, life: LIFE.sky });
+        fx.confetti(ctx, q.x, q.y, a, { n: light ? 12 : 20, seed: q.seed, ang: -Math.PI / 2, spread: TAU * 0.95, power: u * 0.17, size: u * 0.02, life: LIFE.sky, gold: gold });
         if (q.star) fx.twinkle(ctx, q.x, q.y, u * 0.05 * Math.sin(Math.PI * Math.min(1, a / 0.4)), '255,255,255', 0.9 * (1 - a / 0.4));
       });
     }

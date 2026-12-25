@@ -10,6 +10,7 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
+const { say } = require('../js/lang.js'); // 英語で流すとき（english.js）は、画面の字も英語
 const puppeteer = require('puppeteer-core');
 
 const mode = process.argv[2];
@@ -215,7 +216,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
     for (let i = 0; i < 6; i++) {
       st = await until((s) => s.face === 1 && s.i === i && s.phase === 'choose', `面2の${i + 1}問め`);
       console.log(`[${mode}] 面2-${i}: ${st.kind} ${st.way} ${st.side}`);
-      st = await until((s) => s.texts.includes(String(s.limit)) && s.texts.includes('かい'), '切れる回数の札');
+      st = await until((s) => s.texts.includes(String(s.limit)) && s.texts.includes(say('かい')), '切れる回数の札');
       assert(!st.canCut && !st.canOpen, '折り方を選ぶまでは切れない。切れる回数が札に出ている');
       const c = st.card, sh = st.boxes.sheet, sm = st.boxes.sample;
       const apart = (b) => Math.abs(c.x - b.x) >= (c.w + b.size) / 2 || Math.abs(c.y - b.y) >= (c.h + b.size) / 2;

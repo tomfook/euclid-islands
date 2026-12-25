@@ -11,6 +11,7 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
+const { say } = require('../js/lang.js'); // 英語で流すとき（english.js）は、画面の字も英語
 const run = require('./run.js');
 
 const mode = process.argv[2];
@@ -245,9 +246,9 @@ run(async (browser) => {
     const L = require('../js/tile-levels.js');
     st = await until((s) => !s.title && s.face === 1 && s.canPlace);
     assert(st.mode === 'free' && st.tray.join() === '3,4,6,12' && st.start.length === 0 && st.found === 0 && st.total === 10, '面2に進む。くいのまわりは空で、盆に 3・4・6・12 角形');
-    assert(st.texts.includes('みつけた もよう  0 / 10') && st.gallery.length === 10, 'ぜんぶで10あること、いま0こ見つけたことが、画面に出ている');
+    assert(st.texts.includes(say('みつけた もよう  0 / 10')) && st.gallery.length === 10, 'ぜんぶで10あること、いま0こ見つけたことが、画面に出ている');
     assert(st.gallery.every((g) => g.x - g.size / 2 >= 0 && g.x + g.size / 2 <= st.view.w && g.y + g.size / 2 <= st.view.top && g.y - g.size / 2 >= 76), `10の枠は、画面の中で、文と広場にかからない（大きさ ${Math.round(st.gallery[0].size)}）`);
-    assert(!st.texts.includes('おわる') && st.texts.includes('もどす'), '「おわる」ボタンはない');
+    assert(!st.texts.includes('おわる') && st.texts.includes(say('もどす')), '「おわる」ボタンはない');
     // mouse は、しきつめられる10こ全部と、できない4こ、touch は一部（順番を変えた置き方・行きどまり・もう見つけた並べ方）
     const plan = mode === 'mouse'
       ? [[3, 3, 6, 6], [6, 3, 6, 3], [4, 4, 4, 4], [3, 3, 3, 3, 6], [4, 4, 6, 3], [12, 12, 3], [12, 6, 4], [4, 3, 4, 6], [3, 3, 4, 3, 4], [3, 3, 3, 4, 4], [3, 4, 3, 12], [12, 3, 3, 4], [3, 3, 3, 3, 3, 3], [6, 6, 6]]
@@ -289,11 +290,11 @@ run(async (browser) => {
       if (i < 4) { await sleep(yes ? 1700 : 600); await shot(`f1r${i}-mid`); }
       st = await until((s) => s.result, 9000);
       const count = `みつけた もよう  ${seenKeys.size} / 10`;
-      st = await until((s) => s.texts.includes(count), 600);
-      assert(st.result.closed === yes && (!yes || st.isNew === wasNew) && st.found === seenKeys.size && st.texts.includes(count), `${name}: ${!yes ? 'できない並べ方は数に入らない' : wasNew ? '新しいもよう' : 'もう見つけたもよう'}。「${count}」`);
+      st = await until((s) => s.texts.includes(say(count)), 600);
+      assert(st.result.closed === yes && (!yes || st.isNew === wasNew) && st.found === seenKeys.size && st.texts.includes(say(count)), `${name}: ${!yes ? 'できない並べ方は数に入らない' : wasNew ? '新しいもよう' : 'もう見つけたもよう'}。「${count}」`);
       if (!yes || (wasNew && seenKeys.size < 10)) {
         const want = yes ? 'しきつめられた！ どの かども おなじ ならべかた' : 'この ならべかたの ままでは しきつめられない';
-        assert(st.texts.includes(want), `${name}: 「${want}」`);
+        assert(st.texts.includes(say(want)), `${name}: 「${want}」`);
       }
       if (yes && !wasNew) {
         const bag = L.keyOf(seq);
@@ -307,7 +308,7 @@ run(async (browser) => {
     }
     assert(turns3.size >= 3, `面2: 石の向きは並べるたびにちがう（${[...turns3].join(',')}）`);
     if (mode === 'mouse') {
-      assert(st.found === 10 && st.all && st.texts.includes('ぜんぶ みつけた！'), '10こ見つけると「ぜんぶ みつけた！」');
+      assert(st.found === 10 && st.all && st.texts.includes(say('ぜんぶ みつけた！')), '10こ見つけると「ぜんぶ みつけた！」');
       await next();
       st = await until((s) => s.title);
       assert(st.title && st.faceStars.join() === String(stars), `10こそろえるとタイトルへ。面1の星 ${st.faceStars}`);

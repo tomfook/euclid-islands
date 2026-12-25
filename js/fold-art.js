@@ -371,6 +371,7 @@
 
   // 説明（木のふだ）。台の上のはし y にのせる。room: 使えるはば。tone: 'good' 合った / 'no' ちがった
   function hint(ctx, x, y, text, size, room, tone) {
+    text = Euclid.lang.say(text);
     ctx.save();
     font(ctx, size);
     let tw = ctx.measureText(text).width;
@@ -383,6 +384,7 @@
   }
   // こい木の名札（まんなかが x, y）
   function tag(ctx, x, y, text, size) {
+    text = Euclid.lang.say(text);
     ctx.save();
     font(ctx, size);
     art.wood(ctx, x, y, ctx.measureText(text).width + size, size * 1.55, { dark: true, line: '#6d3f18', lineWidth: 2 });
@@ -397,7 +399,8 @@
   };
   // 横長のボタン（まんなかが b.x, b.y）。kind: 'main' / 'undo' / 'again'、k: 大きさ
   function pill(ctx, b, label, kind, k) {
-    const w = b.w, h = b.h, size = Math.min(h * 0.42, w / (label.length + 1.2)), p = PILLS[kind];
+    label = Euclid.lang.say(label);
+    const w = b.w, h = b.h, size = Math.min(h * 0.42, w / (Euclid.lang.wide(label) + 1.2)), p = PILLS[kind];
     ctx.save();
     ctx.translate(b.x, b.y);
     ctx.scale(k, k);
@@ -442,7 +445,7 @@
     ctx.fillText(String(n), -w * 0.12, h * 0.215);
     font(ctx, w * 0.17);
     ctx.fillStyle = on ? '#5a3d1c' : '#8a8073';
-    ctx.fillText('かい', w * 0.23, h * 0.3);
+    ctx.fillText(Euclid.lang.say('かい'), w * 0.23, h * 0.3);
     ctx.restore();
   }
 
@@ -469,10 +472,8 @@
   const INK = { dark: '#6a1238', mid: '#e0405f' };
   // 1行の題字（まんなかが x, y）
   function heading(ctx, x, y, F, text) {
-    const chars = Array.from(text);
-    const wide = chars.map(function (ch) { return F * (ch === ' ' ? 0.4 : 0.98); });
-    let at = x - wide.reduce(function (a, b) { return a + b; }, 0) / 2;
-    chars.forEach(function (ch, i) { ctx.save(); ctx.translate(at + wide[i] / 2, y); if (ch !== ' ') art.letter(ctx, ch, F, INK); ctx.restore(); at += wide[i]; });
+    const chars = Array.from(text).map(function (ch) { return ch === ' ' ? null : [ch, '']; });
+    art.titleRows(ctx, [chars], F, 0.98, { gap: 0.4 })[0].forEach(function (c) { ctx.save(); ctx.translate(x + c.x, y); art.letter(ctx, c.ch, c.F, INK); ctx.restore(); });
   }
   // 星の数など、小さい金色の字
   function small(ctx, x, y, size, text, face) {

@@ -1298,7 +1298,7 @@
     function drawHint() {
       const text = hintText();
       if (!text) return;
-      const lines = text.split('\n');
+      const lines = Euclid.lang.say(text).split('\n');
       const sc = view.scene;
       const cx = sc.x + sc.w / 2;
       let fs = geo.clamp(Math.min(view.w, view.h) * 0.03, 14, 22);
@@ -1332,7 +1332,7 @@
         ctx.textBaseline = 'middle';
         art.wood(ctx, view.w / 2, 23, 112, 28, { dark: true, line: '#7d4c22', lineWidth: 2 });
         ctx.fillStyle = '#ffffff';
-        ctx.fillText('れんしゅう', view.w / 2, 24);
+        ctx.fillText(Euclid.lang.say('れんしゅう'), view.w / 2, 24);
         ctx.restore();
         return;
       }
@@ -1431,8 +1431,6 @@
       const cy = Math.max(view.h * 0.2, F * 1.7);
       // 題名。漢字にはふりがなを付ける
       const chars = [['水', 'みず'], ['か', ''], ['が', ''], ['み', ''], ['の', ''], ['入', 'い'], ['り', ''], ['江', 'え']];
-      const pitch = F * 1.02;
-      const tx0 = cx - (pitch * (chars.length - 1)) / 2;
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1446,14 +1444,14 @@
         ctx.fillText(text, x, y);
       };
       small(Euclid.workName, cx, cy - F * 1.28, F * 0.34);
-      chars.forEach(function (c, i) {
-        const x = tx0 + i * pitch;
-        const bob = Math.sin(now * 1.6 + i * 0.5) * F * 0.03;
+      art.titleRows(ctx, [chars], F, 1.02, { kana: 0.88 })[0].forEach(function (c) {
+        const x = cx + c.x;
+        const bob = Math.sin(now * 1.6 + c.i * 0.5) * F * 0.03;
         ctx.save();
         ctx.translate(x, cy + bob);
-        art.letter(ctx, c[0], c[1] ? F : F * 0.88);
+        art.letter(ctx, c.ch, c.F);
         ctx.restore();
-        if (c[1]) small(c[1], x, cy - F * 0.73 + bob, F * 0.25);
+        if (c.ruby) small(c.ruby, x, cy - F * 0.73 + bob, F * 0.25);
       });
       ctx.restore();
       const k = easeOutBack((since - 0.3) / 0.4) * (1 + 0.06 * Math.sin(now * 4));
@@ -1499,14 +1497,12 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const text = 'ひなが とびたった！', F = W / 10; // 空白は、半分のはば
-        let x = -F * 4.35;
-        text.split('').forEach(function (ch) {
-          if (ch === ' ') { x += F * 0.5; return; }
+        const chars = text.split('').map(function (ch) { return ch === ' ' ? null : [ch, '']; });
+        art.titleRows(ctx, [chars], F, 1, { gap: 0.5 })[0].forEach(function (c) {
           ctx.save();
-          ctx.translate(x, 0);
-          art.letter(ctx, ch, F, { dark: '#7c2f14', mid: '#dd6236' });
+          ctx.translate(c.x - F * 0.1, 0); // さいごの「！」が細いので、少し左へ寄せる
+          art.letter(ctx, c.ch, c.F, { dark: '#7c2f14', mid: '#dd6236' });
           ctx.restore();
-          x += F;
         });
         ctx.restore();
       }

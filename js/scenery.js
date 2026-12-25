@@ -6,18 +6,20 @@
 //   - DOM に触れるのは sheet だけ（ほかは Node でも読める）
 (function (root, factory) {
   'use strict';
-  const api = factory();
-  if (typeof module === 'object' && module.exports) {
+  const node = typeof module === 'object' && module.exports;
+  const api = factory(node ? require('./lang.js') : root.Euclid.lang);
+  if (node) {
     module.exports = api;
   } else {
     root.Euclid = root.Euclid || {};
     root.Euclid.scenery = api;
   }
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : this, function (lang) {
   'use strict';
   const TAU = Math.PI * 2;
   const FONT = '"Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", system-ui, sans-serif';
   const MINCHO = '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif';
+  const LATIN = 'Georgia, "Times New Roman", "Liberation Serif", serif'; // 英語の題字
 
   // 毎回同じ並びになる乱数（0 以上 1 未満）
   function rng(seed) {
@@ -318,6 +320,46 @@
     ctx.beginPath(); ctx.roundRect(x + h * 0.3, y + h * 0.14, w - h * 0.6, h * 0.26, h * 0.13); ctx.fill();
   }
 
+  function serif(ch) { return ch < '\u0100' ? LATIN : MINCHO; } // 題字の書体（英語の字か、日本語の字か）
+
+  // 題字の行の、字ごとの置き場所。rows: 行ごとの [文字, ふりがな] の列（null は あき）、F: 字の大きさ、step: 字の間（F を1として）
+  // o.kana: ふりがなの無い字の大きさ（同じ）、o.gap: あきのはば（同じ）、o.text: 辞書の見出し（行を切ると、つないだ文と変わるときだけ）
+  // 返す値: 行ごとの { ch, ruby, x: 行のまんなかからの横の場所, F, i } の列。
+  // 英語では、字ごとにはばがちがうので測ってならべ、日本語の題名のはばに入る大きさにする（行の数は同じ）
+  function titleRows(ctx, rows, F, step, o) {
+    o = o || {};
+    const widths = rows.map(function (row) { return row.map(function (c) { return (c ? step : o.gap || 0.45) * F; }); });
+    const sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+    if (lang.now() === 'ja') return rows.map(function (row, r) {
+      let x = -sum(widths[r]) / 2;
+      return row.map(function (c, i) {
+        x += widths[r][i];
+        return c && { ch: c[0], ruby: c[1], x: x - widths[r][i] / 2, F: c[1] ? F : F * (o.kana || 1), i: i };
+      }).filter(Boolean);
+    });
+    const room = Math.max.apply(null, widths.map(sum)), TRACK = 0.07; // 字のふちが、となりの字にかからないあき
+    ctx.save();
+    ctx.font = '900 100px ' + LATIN;
+    const wide = function (s) { return ctx.measureText(s).width / 100 + TRACK * s.length; };
+    const lines = cut(lang.say(o.text || rows.map(lang.join).join('')), rows.length, wide);
+    const size = Math.min(F * 0.95, room / Math.max.apply(null, lines.map(wide)));
+    const out = lines.map(function (line) {
+      return Array.from(line).map(function (ch, i) {
+        const x = wide(line.slice(0, i + 1)) - wide(ch) / 2 - wide(line) / 2;
+        return ch === ' ' ? null : { ch: ch, ruby: '', x: x * size, F: size, i: i };
+      }).filter(Boolean);
+    });
+    ctx.restore();
+    return out;
+  }
+  // 英語の題名を、ことばの間で n 行（1か2）に切る。長いほうの行が、いちばん短くなる所で切る
+  function cut(text, n, wide) {
+    const words = text.split(' ');
+    if (n < 2 || words.length < 2) return [text];
+    return words.slice(1).map(function (_, i) { return [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]; })
+      .reduce(function (a, b) { return Math.max(wide(b[0]), wide(b[1])) < Math.max(wide(a[0]), wide(a[1])) ? b : a; });
+  }
+
   // 題字の1文字（まんなかが原点、大きさ F）。白いふち・こい色のふち・厚み・つや
   function letter(ctx, ch, F, o) {
     o = o || {};
@@ -325,7 +367,7 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    ctx.font = '900 ' + F + 'px ' + MINCHO;
+    ctx.font = '900 ' + F + 'px ' + serif(ch);
     ctx.strokeStyle = 'rgba(10, 50, 90, 0.22)';
     ctx.lineWidth = F * 0.2; ctx.strokeText(ch, 0, F * 0.1);
     ctx.strokeStyle = dark;
@@ -422,7 +464,7 @@
   return {
     rng: rng, sheet: sheet, stamp: stamp, lin: lin, rad: rad, disc: disc, oval: oval, cloud: cloud, frond: frond, palm: palm, roundTree: roundTree, pointTree: pointTree,
     rock: rock, tuft: tuft, flower: flower, hibiscus: hibiscus, shell: shell, starfish: starfish, cornerFronds: cornerFronds,
-    wood: wood, button: button, pill: pill, playButton: playButton, letter: letter, glints: glints,
+    wood: wood, button: button, pill: pill, playButton: playButton, letter: letter, titleRows: titleRows, serif: serif, glints: glints,
     star: star, noStar: noStar, starTray: starTray, starTotal: starTotal, starTotalUnder: starTotalUnder,
   };
 });

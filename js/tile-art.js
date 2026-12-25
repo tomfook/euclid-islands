@@ -514,7 +514,7 @@
       c.font = '800 ' + fs + 'px ' + FONT;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.fillText(names[i], t.x, t.y + s * 0.4);
+      c.fillText(names[i], t.x, t.y + s * 0.4, s * 0.94);
     });
   }
 
@@ -523,6 +523,7 @@
   // 上の説明の文。tone: undefined / 'good'（うまった・できた）/ 'no'（この ままでは できない）
   function hint(ctx, w, text, tone) {
     if (!text) return;
+    text = Euclid.lang.say(text);
     let fs = clamp(w * 0.034, 15, 21);
     ctx.save();
     ctx.font = '800 ' + fs + 'px ' + FONT;
@@ -575,6 +576,7 @@
 
   // 面2の上の文字（見つけた数）
   function count(ctx, w, text) {
+    text = Euclid.lang.say(text);
     const fs = Math.round(clamp(w * 0.034, 15, 20));
     ctx.font = '800 ' + fs + 'px ' + FONT;
     const tw = ctx.measureText(text).width;
@@ -600,6 +602,7 @@
 
   // 文字の丸いボタン（「もどす」「こたえ」）
   function textButton(ctx, b, text, on) {
+    text = Euclid.lang.say(text);
     ctx.save();
     ctx.translate(b.x, b.y);
     ctx.font = '800 ' + Math.round(b.r * 0.42) + 'px ' + FONT;
@@ -648,13 +651,13 @@
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     small(Euclid.workName, x, y - F * 1.2, F * 0.3);
-    chars.forEach(function (c, i) {
-      const px = x + (i - (chars.length - 1) / 2) * F * 1.05, py = y + Math.sin(now * 1.6 + i * 0.5) * F * 0.03;
+    art.titleRows(ctx, [chars], F, 1.05, { kana: 0.88 })[0].forEach(function (c) {
+      const px = x + c.x, py = y + Math.sin(now * 1.6 + c.i * 0.5) * F * 0.03;
       ctx.save();
       ctx.translate(px, py);
-      art.letter(ctx, c[0], c[1] ? F : F * 0.88, { dark: '#34167a', mid: '#8a4fd8' });
+      art.letter(ctx, c.ch, c.F, { dark: '#34167a', mid: '#8a4fd8' });
       ctx.restore();
-      if (c[1]) small(c[1], px, py - F * 0.7, F * 0.25);
+      if (c.ruby) small(c.ruby, px, py - F * 0.7, F * 0.25);
     });
     ctx.restore();
   }

@@ -10,6 +10,7 @@
 
 - `js/main.js` — 起動と、タイトル画面・地図・ゲーム・エンディングの切りかえ（ゲームは `Euclid.games.<名前>.create(canvas, options)` で作る。冒頭のコメントに、切りかえの決まりがある）
 - `js/work-name.js` — 作品名（`Euclid.workName`。ふりがなつきの列は `Euclid.workNameChars`）。画面に出すときはここから読み、直書きしない。改名のときに直すのは、ここと `index.html` の `<title>`（`test/work-name.test.js` が確かめる）
+- `js/lang.js` / `js/lang-en.js` — 画面に出すことば（日本語・英語）の切りかえと、英語の辞書。文はどのゲームでも日本語で書き、字を描く所で `Euclid.lang.say(文)` に通す。辞書の見出しは、日本語の文そのもの（そろっているかは `test/lang.test.js` が確かめる）。題字の行は `js/scenery.js` の `titleRows` で並べる
 - `js/progress.js` — 攻略の記録（攻略したゲームと、完璧に攻略したゲームの名前を `localStorage` に残す。開く動きを見せたボスのとびらと、エンディングをどこまで見せたかも、別の名前で残す）。ゲームは、さいごの面のさいごの問題が解けた瞬間に `options.onClear` を呼ぶ（ゲームを足すときも同じ）。保存するのは `js/main.js` で、地図から入ったときだけ
 - `js/geometry.js` — 共通の幾何計算（単位は「歩」。DOM に触れない）
 - `js/star-run.js` — 星の数え方（ゲームごとの星の数と、通しで全部取ったか。DOM に触れない）。星の絵は `js/scenery.js`
@@ -26,6 +27,7 @@
 - `js/ending-data.js` / `js/ending.js` — エンディング「はたの船出」の置き場所・時間・花火の形と、本体
 - `js/ending-art.js` / `js/ending-scene.js` — エンディングの絵。前が船・灯台・石像のじいさん（船は島の地図でも使う）、後が空・海・陸・見送る島の景色と、その描きため
 - `js/ending-fx.js` / `js/ending-score.js` / `js/ending-sound.js` — エンディングの飾り（紙ふぶき・風船・イルカ・火の粉）、楽譜（DOM に触れない）、音（ブラウザの中で作る。音のファイルは無い）。花火の時刻は曲の拍に合わせてあるので、`js/ending-data.js` の `FIRE` を変えるときは `BEAT` も見る。音のボタンは `index.html` の `#mute`
+- `js/ending-gold.js` — 11本とも特別なはたのときの「金の船出」だけの飾り（星・きらめき・航跡・金の雨）。金の船と石像の色は `js/ending-art.js`、足す音は `js/ending-score.js` の `gild`、金になるかの判定は `js/ending-data.js` の `golden`
 - `js/ending-tap.js` — エンディングの見送り・花火・夜明けで、さわった所の返事（動き・飾り・音）。役の場所は、`js/ending.js` が描くときに `spot` で覚える
 
 ## 円の島

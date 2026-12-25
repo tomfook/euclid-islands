@@ -77,8 +77,11 @@
 
   // ---- 面2「たりない ぬの」: 帆と布1まいから、もう1まいを選ぶ ----
 
-  // [帆の1辺, 決まった布の1辺]。答えの布は、帆の広さから決まった布の広さを引いた広さ
-  const FACE2_SAILS = [[5, 4], [5, 3], [10, 8], [10, 6]];
+  // [帆の1辺, 決まった布の1辺]。答えの布は、帆の広さから決まった布の広さを引いた広さ。
+  // 小さい帆（3・4・5）の組を先に、その2倍（6・8・10）の組をあとに出す。順番を変えるのは、組の中だけ。
+  // さいごは、3・4・5 の何倍でもない 5・12・13。3つめの数は選ぶ布で、この問題だけ決めておく
+  // （答えの両どなりの布をかならず入れて、足りない外れにも、はみ出す外れにも出会えるようにする）
+  const FACE2_GROUPS = [[[5, 4], [5, 3]], [[10, 8], [10, 6]], [[13, 12, [1, 4, 5, 6]]]];
 
   // 選ぶ布は4まい。答えと「帆と布の1辺の差」（かならず足りない）を入れ、残り2まいは答えに近い大きさ。
   // 小さい順に並べると、差の布はいつもいちばん小さい（差は答えより小さい）。答えが何番めに来るかは、
@@ -95,9 +98,10 @@
     return { b: b, diff: diff, options: [diff, b].concat(near).sort(function (x, y) { return x - y; }) };
   }
   function buildFace2(random) {
-    return shuffle(FACE2_SAILS, random).map(function (q) {
+    const sails = FACE2_GROUPS.reduce(function (out, g) { return out.concat(shuffle(g, random)); }, []);
+    return sails.map(function (q) {
       const o = face2Options(q[0], q[1], random);
-      return { c: q[0], a: q[1], b: o.b, diff: o.diff, options: o.options };
+      return { c: q[0], a: q[1], b: o.b, diff: o.diff, options: q[2] ? q[2].slice() : o.options };
     });
   }
   // 選んだ布 n で組んだ正方形と帆: −1 帆に足りない（まわりがあく）、0 ぴったり、1 帆からはみ出す
@@ -185,7 +189,7 @@
     FACES: FACES,
     pieces: pieces, tips: tips, square: square,
     FACE1_GROUPS: FACE1_GROUPS, buildFace1: buildFace1, face1Points: face1Points, face1Ok: face1Ok, face1Height: face1Height,
-    FACE2_SAILS: FACE2_SAILS, face2Options: face2Options, buildFace2: buildFace2, face2Fit: face2Fit,
+    FACE2_GROUPS: FACE2_GROUPS, face2Options: face2Options, buildFace2: buildFace2, face2Fit: face2Fit,
     TILTS: TILTS, snaps: snaps, face3Fit: face3Fit, verticalSnap: verticalSnap, buildFace3: buildFace3, rig: rig, corners: corners,
     hintText: hintText,
   };

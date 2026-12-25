@@ -503,6 +503,7 @@
   }
   // 上のまんなかの札（れんしゅう）
   function label(ctx, x, y, text) {
+    text = Euclid.lang.say(text);
     ctx.save();
     ctx.font = '800 15px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const w = ctx.measureText(text).width + 30;

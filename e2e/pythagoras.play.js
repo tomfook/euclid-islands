@@ -1,5 +1,5 @@
 // 「大きな帆」の通しプレイ（ヘッドレス Chrome で、index.html?game=pythagoras を file:// のまま開いて遊ぶ）。
-// 3面12問を、いくつかは外れ →「もどす」→ 正解、のこりは1回で正解して、題名の画面に戻るまで遊ぶ。外れは、どの面でも、小さすぎるほうと大きすぎるほうの両方を試す。
+// 3面13問を、いくつかは外れ →「もどす」→ 正解、のこりは1回で正解して、題名の画面に戻るまで遊ぶ。外れは、どの面でも、小さすぎるほうと大きすぎるほうの両方を試す。
 // 面3の傾いた問題では、外れに「ほばしらを画面のたてにした所」を選ぶ（たてにしても合わないことを確かめる）。
 //
 // 使い方:
@@ -27,6 +27,7 @@ if (shotsDir) fs.mkdirSync(shotsDir, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('  ok', m); };
 const L = require('../js/pythagoras-levels.js');
+const COUNTS = [4, 5, 4]; // 面ごとの問題の数
 
 run(async (browser) => {
   const page = await browser.newPage();
@@ -91,6 +92,7 @@ run(async (browser) => {
       const big = (q) => q.options.find((n) => n > q.b); // 答えより大きい布は、無い問題もある（帆が5の問題には、かならずある）
       const out = round === 0 ? [r.c - r.a] : []; // 帆と布の1辺の差（いつも足りない）
       if (round === rounds.findIndex(big)) out.push(big(r));
+      if (r.c === 13) out.push(r.b - 1, r.b + 1); // さいごの問題は、答えの両どなりの布がかならずある
       return out;
     }
     if (round === 0) return [answer(face, r) + 1, answer(face, r) - 1];
@@ -111,7 +113,7 @@ run(async (browser) => {
     const starsWanted = [];
     for (let face = 0; face < 3; face++) {
       st = await until((s) => !s.title && s.face === face && s.phase === 'pick');
-      assert(st.face === face && st.rounds === 4, `面${face + 1}: 4問`);
+      assert(st.face === face && st.rounds === COUNTS[face], `面${face + 1}: ${COUNTS[face]}問`);
       await sleep(1900); // 面のふだが消えるまで
       if (face === 0) {
         // 点を選ぶ前は、はさみを押しても切れない
@@ -122,7 +124,7 @@ run(async (browser) => {
       const allRounds = await page.evaluate(() => Euclid.current.debug.state.rounds);
       const sides = new Set();
       let starCount = 0;
-      for (let round = 0; round < 4; round++) {
+      for (let round = 0; round < COUNTS[face]; round++) {
         st = await until((s) => s.face === face && s.round === round && s.phase === 'pick');
         const r = st.r;
         const wrongs = wrongsOf(face, r, round, allRounds);

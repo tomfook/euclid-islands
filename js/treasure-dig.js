@@ -704,7 +704,7 @@
       ctx.strokeStyle = '#155f8d';
       ctx.lineWidth = size * 0.3;
       ctx.fillStyle = '#fff';
-      words().forEach(function (line, i) {
+      words().map(Euclid.lang.say).forEach(function (line, i) {
         ctx.strokeText(line, x, y + i * size * 1.45);
         ctx.fillText(line, x, y + i * size * 1.45);
       });
