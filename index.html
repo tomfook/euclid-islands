@@ -63,7 +63,7 @@
   #mute .off, #mute[aria-pressed=true] .on { display: none; }
   #mute[aria-pressed=true] .off { display: inline; }
   #mute[aria-pressed=true] { border-color: #8a8a8a; background: rgba(226, 226, 226, 0.92); color: #6a6a6a; }
-  #mute[hidden], #toMap[hidden], #wipe[hidden], #lang[hidden], #ask[hidden] { display: none; }
+  #mute[hidden], #toMap[hidden], #wipe[hidden], #lang[hidden], #ask[hidden], #toParents[hidden], #parents[hidden] { display: none; }
   /* ことばを切りかえるボタン。両方を並べ、いまのことばをぬる。右下の花の上に置く（上のすみは、題名のふりがなにかかる） */
   #lang {
     position: fixed;
@@ -145,6 +145,58 @@
     -webkit-tap-highlight-color: transparent;
   }
   #ask #askYes { border-color: #c2503f; background: #fff; color: #b03a2a; }
+  /* 数えていることの、保護者向けの説明。ボタンは、はじめるボタンとことばのボタンから離して、左下に小さく置く */
+  #toParents {
+    position: fixed;
+    left: 16px;
+    bottom: 12px;
+    height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 18px;
+    background: rgba(20, 60, 85, 0.55);
+    color: #fff;
+    font: 700 13px "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", system-ui, sans-serif;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #parents {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 45, 70, 0.55);
+    color: #4a3115;
+    font-family: "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", system-ui, sans-serif;
+  }
+  #parents > div {
+    box-sizing: border-box;
+    width: min(520px, 90vw);
+    max-height: 92vh;
+    overflow: auto;
+    padding: 18px 22px;
+    border: 4px solid #a9772f;
+    border-radius: 18px;
+    background: #fff6dc;
+  }
+  #parents h2 { margin: 0 0 8px; font-size: 19px; }
+  #parents p { margin: 0 0 9px; font-size: 14px; line-height: 1.65; }
+  #parents button {
+    display: block;
+    height: 44px;
+    margin: 12px auto 0;
+    padding: 0 34px;
+    border: 0;
+    border-radius: 22px;
+    background: #2f8fc0;
+    color: #fff;
+    font: 800 16px "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", system-ui, sans-serif;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
 </style>
 </head>
 <body>
@@ -161,6 +213,18 @@
 </button>
 <!-- ことばを切りかえる。タイトル画面のあいだだけ出る（文字は、どちらのことばのときも両方見せる） -->
 <button id="lang" type="button" aria-label="Language / ことば" aria-pressed="false" hidden><span class="ja" lang="ja">にほんご</span><span class="en" lang="en">English</span></button>
+<!-- 保護者向けの説明（何を数えているか。js/tally.js）。ボタンは、タイトル画面のあいだだけ出る -->
+<button id="toParents" type="button" data-say="おうちの方へ" hidden>おうちの方へ</button>
+<div id="parents" role="dialog" aria-modal="true" aria-labelledby="parentsTitle" hidden>
+  <div>
+    <h2 id="parentsTitle" data-say="おうちの方へ">おうちの方へ</h2>
+    <p data-say="このサイトは、どのゲームが遊ばれたかを知るために、匿名の回数だけを数えています（GoatCounter を使用）。">このサイトは、どのゲームが遊ばれたかを知るために、匿名の回数だけを数えています（GoatCounter を使用）。</p>
+    <p data-say="数えるのは、ゲームを開いた回数・攻略した回数・エンディングを見た回数です。名前などの入力はなく、Cookie も使いません。">数えるのは、ゲームを開いた回数・攻略した回数・エンディングを見た回数です。名前などの入力はなく、Cookie も使いません。</p>
+    <p data-say="通信のしくみ上、IPアドレスとブラウザの種類が GoatCounter に届きます。二重に数えないために最長8時間だけ使われ、IPアドレスは保存されません。">通信のしくみ上、IPアドレスとブラウザの種類が GoatCounter に届きます。二重に数えないために最長8時間だけ使われ、IPアドレスは保存されません。</p>
+    <p data-say="攻略の記録は、この端末の中にだけ残ります。">攻略の記録は、この端末の中にだけ残ります。</p>
+    <button id="parentsClose" type="button" data-say="とじる">とじる</button>
+  </div>
+</div>
 <!-- 攻略の記録を消す。地図で、攻略が1つでもあるときだけ出る -->
 <button id="wipe" type="button" data-say="きろくを けす" hidden>きろくを けす</button>
 <div id="ask" role="dialog" aria-modal="true" aria-labelledby="askTitle" hidden>
@@ -178,6 +242,7 @@
 <script src="js/lang-en.js"></script>
 <script src="js/lang.js"></script>
 <script src="js/progress.js"></script>
+<script src="js/tally.js"></script>
 <script src="js/geometry.js"></script>
 <script src="js/scenery.js"></script>
 <script src="js/star-run.js"></script>

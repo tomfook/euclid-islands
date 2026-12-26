@@ -44,6 +44,12 @@
     // 地図とエンディングのボタン（index.html）
     '◀ ちず': '◀ Map',
     'きろくを けす': 'Erase progress',
+    'おうちの方へ': 'For parents',
+    'とじる': 'Close',
+    'このサイトは、どのゲームが遊ばれたかを知るために、匿名の回数だけを数えています（GoatCounter を使用）。': 'To learn which games get played, this site keeps anonymous counts only, using GoatCounter.',
+    '数えるのは、ゲームを開いた回数・攻略した回数・エンディングを見た回数です。名前などの入力はなく、Cookie も使いません。': 'It counts how often games are opened and cleared, and how often the ending is seen. We never ask for a name, and no cookies are used.',
+    '通信のしくみ上、IPアドレスとブラウザの種類が GoatCounter に届きます。二重に数えないために最長8時間だけ使われ、IPアドレスは保存されません。': 'As with any web request, your IP address and browser type reach GoatCounter. They are used for up to 8 hours to avoid double counting. The IP address is not stored.',
+    '攻略の記録は、この端末の中にだけ残ります。': 'Progress is saved only on this device.',
     '記録を ぜんぶ消す？': 'Erase all progress?',
     'はたと とびらの光が なくなるよ。\n元には もどせないよ。': 'The flags and door lights will go away.\nYou can\'t get them back.',
     'やめる': 'Cancel',
