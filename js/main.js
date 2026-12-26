@@ -28,7 +28,7 @@
 //   - 11本を全部攻略すると、地図にエンディングの船が来る。来る動きを見せたこと（'ship'）と、夜明けまで見たこと（'sail'）も記録に残す
 //   - 11本とも特別なはたになると、見おわったあとの船とエンディングが金になる（ending-data.js の golden）
 //
-// 遊ばれた回数（js/tally.js）: 地図から入ったときだけ数える。攻略は、記録に書く前に、はじめてかを見る
+// 遊ばれた回数（js/tally.js）: ゲームは、地図から入ったときだけ数える。攻略は、記録に書く前に、はじめてかを見る
 //
 // 切りかえの決まり:
 //   - 切りかえるたびに canvas を作り直す（前の画面がつかんだ指や、描画の設定を残さない）
@@ -241,6 +241,7 @@
   document.getElementById('askYes').addEventListener('click', function () {
     ask.hidden = true;
     progress.clear();
+    tally.count('wipe');
     show('map', false);
   });
 
@@ -249,5 +250,5 @@
   const asked = params.get('game');
   if (GAMES[asked]) show(asked, false);
   else if (asked === 'ending') showEnding(false);
-  else showTitle();
+  else { tally.count('opening'); showTitle(); }
 })(typeof self !== 'undefined' ? self : this);

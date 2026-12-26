@@ -186,6 +186,8 @@
   #parents p { margin: 0 0 9px; font-size: 14px; line-height: 1.65; }
   #parents button {
     display: block;
+    position: sticky; /* 文がはみ出す小さい画面でも、いつも押せる */
+    bottom: 0;
     height: 44px;
     margin: 12px auto 0;
     padding: 0 34px;
@@ -196,6 +198,12 @@
     font: 800 16px "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", system-ui, sans-serif;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+  }
+  @media (max-height: 600px) {
+    #parents > div { padding: 12px 18px; }
+    #parents h2 { margin-bottom: 4px; font-size: 17px; }
+    #parents p { margin-bottom: 5px; font-size: 13px; line-height: 1.5; }
+    #parents button { height: 40px; margin-top: 8px; }
   }
 </style>
 </head>
@@ -219,7 +227,7 @@
   <div>
     <h2 id="parentsTitle" data-say="おうちの方へ">おうちの方へ</h2>
     <p data-say="このサイトは、どのゲームが遊ばれたかを知るために、匿名の回数だけを数えています（GoatCounter を使用）。">このサイトは、どのゲームが遊ばれたかを知るために、匿名の回数だけを数えています（GoatCounter を使用）。</p>
-    <p data-say="数えるのは、ゲームを開いた回数・攻略した回数・エンディングを見た回数です。名前などの入力はなく、Cookie も使いません。">数えるのは、ゲームを開いた回数・攻略した回数・エンディングを見た回数です。名前などの入力はなく、Cookie も使いません。</p>
+    <p data-say="数えるのは、このサイトやゲームを開いた回数・攻略した回数・エンディングを見た回数・記録を消した回数です。名前などの入力はなく、Cookie も使いません。">数えるのは、このサイトやゲームを開いた回数・攻略した回数・エンディングを見た回数・記録を消した回数です。名前などの入力はなく、Cookie も使いません。</p>
     <p data-say="通信のしくみ上、IPアドレスとブラウザの種類が GoatCounter に届きます。二重に数えないために最長8時間だけ使われ、IPアドレスは保存されません。">通信のしくみ上、IPアドレスとブラウザの種類が GoatCounter に届きます。二重に数えないために最長8時間だけ使われ、IPアドレスは保存されません。</p>
     <p data-say="攻略の記録は、この端末の中にだけ残ります。">攻略の記録は、この端末の中にだけ残ります。</p>
     <button id="parentsClose" type="button" data-say="とじる">とじる</button>
