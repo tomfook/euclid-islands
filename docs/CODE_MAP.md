@@ -12,7 +12,7 @@
 - `js/work-name.js` — 作品名（`Euclid.workName`。ふりがなつきの列は `Euclid.workNameChars`）。画面に出すときはここから読み、直書きしない。改名のときに直すのは、ここと `index.html` の `<title>`（`test/work-name.test.js` が確かめる）
 - `js/lang.js` / `js/lang-en.js` — 画面に出すことば（日本語・英語）の切りかえと、英語の辞書。文はどのゲームでも日本語で書き、字を描く所で `Euclid.lang.say(文)` に通す。辞書の見出しは、日本語の文そのもの（そろっているかは `test/lang.test.js` が確かめる）。題字の行は `js/scenery.js` の `titleRows` で並べる
 - `js/progress.js` — 攻略の記録（攻略したゲームと、完璧に攻略したゲームの名前を `localStorage` に残す。開く動きを見せたボスのとびらと、エンディングをどこまで見せたかも、別の名前で残す）。ゲームは、さいごの面のさいごの問題が解けた瞬間に `options.onClear` を呼ぶ（ゲームを足すときも同じ）。保存するのは `js/main.js` で、地図から入ったときだけ
-- `js/tally.js` — 遊ばれた回数を、匿名で数える（GoatCounter へ出来事の名前だけを送る。公開したサイトだけ）。送るきっかけは `js/main.js`。送るものを増やすときは `README.md` の「数えていること」も直す
+- `js/tally.js` — 遊ばれた回数を、匿名で数える（GoatCounter へ出来事の名前だけを送る。公開したサイトだけ）。送るきっかけは `js/main.js`。送るものを増やすときは `README.md` の「数えていること」と、タイトル画面の「おうちの方へ」（`index.html` の `#parents`）も直す
 - `js/geometry.js` — 共通の幾何計算（単位は「歩」。DOM に触れない）
 - `js/star-run.js` — 星の数え方（ゲームごとの星の数と、通しで全部取ったか。DOM に触れない）。星の絵は `js/scenery.js`
 - `js/scenery.js` — 景色の画材（雲・木・ヤシ・草花・貝・木の札・ボタン・題字・星と、描きための `sheet`・`stamp`）。どの画面の絵も、これを使って同じ光と質感にする
