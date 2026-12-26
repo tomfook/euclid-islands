@@ -47,7 +47,7 @@
     'おうちの方へ': 'For parents',
     'とじる': 'Close',
     'このサイトは、どのゲームが遊ばれたかを知るために、匿名の回数だけを数えています（GoatCounter を使用）。': 'To learn which games get played, this site keeps anonymous counts only, using GoatCounter.',
-    '数えるのは、このサイトやゲームを開いた回数・攻略した回数・エンディングを見た回数・記録を消した回数です。名前などの入力はなく、Cookie も使いません。': 'It counts how often this site and its games are opened, how often games are cleared, how often the ending is seen, and how often progress is erased. We never ask for a name, and no cookies are used.',
+    '数えるのは、このサイトやゲームを開いた回数・攻略した回数・エンディングを見た回数・記録を消した回数と、日本語と英語のどちらで始めたかです。名前などの入力はなく、Cookie も使いません。': 'It counts how often this site and its games are opened, how often games are cleared, how often the ending is seen, how often progress is erased, and whether play starts in Japanese or English. We never ask for a name, and no cookies are used.',
     '通信のしくみ上、IPアドレスとブラウザの種類が GoatCounter に届きます。二重に数えないために最長8時間だけ使われ、IPアドレスは保存されません。': 'As with any web request, your IP address and browser type reach GoatCounter. They are used for up to 8 hours to avoid double counting. The IP address is not stored.',
     '攻略の記録は、この端末の中にだけ残ります。': 'Progress is saved only on this device.',
     '記録を ぜんぶ消す？': 'Erase all progress?',

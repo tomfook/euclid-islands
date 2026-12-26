@@ -135,7 +135,7 @@
     document.title = root.Euclid.workName;
     langButton.hidden = false;
     parentsButton.hidden = false;
-    root.Euclid.current = root.Euclid.games.titleScreen.create(stage, { onGo: function () { langButton.hidden = true; parentsButton.hidden = true; }, onArrive: leaveToMap, onGone: dropLeaving });
+    root.Euclid.current = root.Euclid.games.titleScreen.create(stage, { onGo: function () { langButton.hidden = true; parentsButton.hidden = true; tally.count('go/' + lang.now()); }, onArrive: leaveToMap, onGone: dropLeaving });
   }
 
   let sound = null; // いまのエンディングの音
