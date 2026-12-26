@@ -10,5 +10,8 @@
 # 公開用に組み立てたもの（scripts/build-site.js）
 /_site
 
+# 手元の一時ファイル（スクリーンショットなど。公開しない）
+/tmp
+
 # 手元だけのメモ（公開しない）
 /docs/NOTES_LOCAL.md

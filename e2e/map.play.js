@@ -55,7 +55,7 @@ run(async (browser) => {
     const r = b.getBoundingClientRect();
     const mid = (id) => { const e = document.getElementById(id), q = e.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, shown: q.width > 0 }; };
     const out = {
-      wipe: mid('wipe'), lang: mid('lang'), words: Euclid.lang.now(), htmlLang: document.documentElement.lang, backText: b.textContent, ask: mid('ask').shown, no: mid('askNo'), yes: mid('askYes'),
+      wipe: mid('wipe'), lang: mid('lang'), parents: mid('toParents'), about: mid('parents').shown, close: mid('parentsClose'), words: Euclid.lang.now(), htmlLang: document.documentElement.lang, backText: b.textContent, ask: mid('ask').shown, no: mid('askNo'), yes: mid('askYes'),
       screen: Euclid.screen, backHidden: b.hidden, back: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
       canvases: document.querySelectorAll('canvas').length, title: document.title, cancels: window.__cancels, running: window.__waiting.size,
     };
@@ -114,6 +114,16 @@ run(async (browser) => {
     st = await until((s) => s.button.shown, 4000);
     assert(said(st, was), 'もう一度押すと、元のことばにもどる');
     await sleep(500);
+    // 保護者向けの説明: 開いているあいだは、裏のはじめるボタンに指が届かない
+    await tap(st.parents);
+    st = await snap();
+    assert(st.about, '「おうちの方へ」で、説明が開く');
+    await shot('title-parents');
+    const over = await page.evaluate((x, y) => !!document.elementFromPoint(x, y).closest('#parents'), st.button.x, st.button.y);
+    assert(over, '説明が開いているあいだは、はじめるボタンに指が届かない');
+    await tap(st.close);
+    st = await snap();
+    assert(!st.about && st.parents.shown && st.screen === 'title' && !st.going, '「とじる」で、タイトル画面にもどる');
     // ボタンの外: 海なら波紋が出るだけ。ボタンを押して、外で離しても始まらない
     const go = st.button;
     await tap({ x: go.x + go.r * 2.5, y: go.y });
@@ -125,7 +135,7 @@ run(async (browser) => {
     // はじめる。地図へ移りきる前に、地図の場所の上をさわる: ゲームは始まらない
     await tap(go);
     st = await snap();
-    assert(st.going && !st.lang.shown, 'はじめるボタンで、船が進む（ことばのボタンは消える）');
+    assert(st.going && !st.lang.shown && !st.parents.shown, 'はじめるボタンで、船が進む（ことばと「おうちの方へ」のボタンは消える）');
     await sleep(500);
     await shot('title-sail');
     let overlap = 0;

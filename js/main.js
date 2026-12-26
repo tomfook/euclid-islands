@@ -28,6 +28,8 @@
 //   - 11本を全部攻略すると、地図にエンディングの船が来る。来る動きを見せたこと（'ship'）と、夜明けまで見たこと（'sail'）も記録に残す
 //   - 11本とも特別なはたになると、見おわったあとの船とエンディングが金になる（ending-data.js の golden）
 //
+// 遊ばれた回数（js/tally.js）: 地図から入ったときだけ数える。攻略は、記録に書く前に、はじめてかを見る
+//
 // 切りかえの決まり:
 //   - 切りかえるたびに canvas を作り直す（前の画面がつかんだ指や、描画の設定を残さない）
 //   - 「ちず」ボタンは canvas の上の別の要素にする（canvas に描くと、その指がゲームにも届く）
@@ -69,10 +71,13 @@
   };
   const progress = root.Euclid.progress;
   const lang = root.Euclid.lang;
+  const tally = root.Euclid.tally.open(root);
   const backButton = document.getElementById('toMap');
   const muteButton = document.getElementById('mute'); // エンディングのあいだだけ出る
   const wipeButton = document.getElementById('wipe');
   const langButton = document.getElementById('lang'); // タイトル画面のあいだだけ出る
+  const parentsButton = document.getElementById('toParents'); // タイトル画面のあいだだけ出る
+  const parents = document.getElementById('parents');
   const ask = document.getElementById('ask');
 
   // HTML の文字を、いまのことばにする。data-say が、日本語の文（ふりがなの付いた元の形は、とっておく）
@@ -129,7 +134,8 @@
     root.Euclid.screen = 'title';
     document.title = root.Euclid.workName;
     langButton.hidden = false;
-    root.Euclid.current = root.Euclid.games.titleScreen.create(stage, { onGo: function () { langButton.hidden = true; }, onArrive: leaveToMap, onGone: dropLeaving });
+    parentsButton.hidden = false;
+    root.Euclid.current = root.Euclid.games.titleScreen.create(stage, { onGo: function () { langButton.hidden = true; parentsButton.hidden = true; }, onArrive: leaveToMap, onGone: dropLeaving });
   }
 
   let sound = null; // いまのエンディングの音
@@ -142,8 +148,13 @@
   // エンディング。fromMap: 地図の船から入ったか（?game=ending なら false。記録には残さず、くり返す）
   function showEnding(fromMap) {
     const ending = root.Euclid.games.ending;
+    const fresh = fromMap && progress.endingSeen().indexOf('sail') < 0; // まだ夜明けまで見ていない
+    if (fresh) tally.count('ending/start');
     const opts = fromMap
-      ? { still: root.Euclid.current.still(), perfect: progress.perfects(), again: progress.endingSeen().indexOf('sail') >= 0, onSeen: function () { progress.seeEnding('sail'); }, onArrive: leaveToMap, onGone: dropLeaving }
+      ? { still: root.Euclid.current.still(), perfect: progress.perfects(), again: !fresh, onSeen: function () {
+        if (progress.endingSeen().indexOf('sail') < 0) tally.count('ending/sail');
+        progress.seeEnding('sail');
+      }, onArrive: leaveToMap, onGone: dropLeaving }
       : { face: options.face, perfect: params.get('gold') === '1' ? root.Euclid.endingData.KEYS.slice() : [] };
     if (root.Euclid.current) root.Euclid.current.destroy();
     // 船をタップした指の処理の中で作る（あとから作ると、音を鳴らせないブラウザがある）
@@ -181,7 +192,7 @@
       const opening = root.Euclid.islandMapData.openBosses(cleared).filter(function (k) { return seen.indexOf(k) < 0; });
       opening.forEach(progress.seeDoor);
       const ship = shipState(cleared);
-      if (ship === 'coming') progress.seeEnding('ship');
+      if (ship === 'coming') { progress.seeEnding('ship'); tally.count('ending/ship'); }
       root.Euclid.current = root.Euclid.games.islandMap.create(canvas, {
         cleared: cleared, perfect: progress.perfects(), opening: opening, onPick: function (k) { if (GAMES[k]) show(k, true); },
         ship: ship, onShip: function () { showEnding(true); },
@@ -189,6 +200,7 @@
       return;
     }
     const game = GAMES[key];
+    if (fromMap) tally.count((progress.list().indexOf(key) < 0 ? 'start/' : 'replay/') + key);
     backButton.hidden = !fromMap;
     document.title = root.Euclid.workName + ' — ' + lang.say(game.title);
     root.Euclid.lastClear = null; // 動作確認用。攻略したゲームの key
@@ -198,6 +210,8 @@
         root.Euclid.lastClear = key;
         root.Euclid.lastPerfect = perfect === true;
         if (!fromMap) return;
+        if (progress.list().indexOf(key) < 0) tally.count('clear/' + key);
+        if (perfect === true && progress.perfects().indexOf(key) < 0) tally.count('perfect/' + key);
         progress.add(key);
         if (perfect === true) progress.addPerfect(key);
       },
@@ -220,6 +234,8 @@
     freshCanvas();
     showTitle();
   });
+  parentsButton.addEventListener('click', function () { parents.hidden = false; });
+  document.getElementById('parentsClose').addEventListener('click', function () { parents.hidden = true; });
   wipeButton.addEventListener('click', function () { ask.hidden = false; });
   document.getElementById('askNo').addEventListener('click', function () { ask.hidden = true; });
   document.getElementById('askYes').addEventListener('click', function () {
