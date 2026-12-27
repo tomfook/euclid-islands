@@ -169,7 +169,7 @@ run(async (browser) => {
     return all;
   };
   // 面3の ますの、たての線が見えているか。形の段ごとに、たての線と、その左右の明るさの差（線が明るいとプラス）の、まんなかの値。2ますより せまい段は null
-  //   1本めの線だけを読むと、画面が小さいとき、形のふちや角の扇に当たる（スマホの横向き。2026-12-25）ので、どの線も読む
+  //   1本めの線だけを読むと、画面が小さいとき、形のふちや角の扇に当たる（スマホの横向き）ので、どの線も読む
   //   what: 'pieces'（板の1まいずつ）/ 'stack'（積んだ形）/ 'hole'（石）/ 'big'（積んだ形が、かべで大きくなったもの）。by は、ますの大きさが、板の ますの何ばいか
   const lines = (what, by = 1) => page.evaluate((what, by) => {
     const d = Euclid.current.debug.night(), s = d.state, u = d.view.s, dpr = d.view.dpr, canvas = document.querySelector('canvas');
