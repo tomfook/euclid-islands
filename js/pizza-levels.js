@@ -193,7 +193,7 @@
   function face2Crabs(kind, random, before) {
     const last = kind === 'out' ? outward(before) : null;
     // くじで作れるのは、向きの決まりが無ければ約2千回に1回、あると、いちばん作りにくい向きで約1万7千回に1回。
-    // 20万回であきらめると、約300万回に1回、ゲームが止まる計算になる
+    // 20万回であきらめると、平均で約300万回に1回（いちばん作りにくい向きでは約15万回に1回）、ゲームが止まる計算になる
     for (let n = 0; n < 1000000; n++) {
       const cs = [randPoint(random), randPoint(random), randPoint(random)];
       if (dist(cs[0], cs[1]) < 3.8 || dist(cs[1], cs[2]) < 3.8 || dist(cs[0], cs[2]) < 3.8) continue;
