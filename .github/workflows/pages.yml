@@ -1,9 +1,11 @@
-# main に入ったら、単体テストを流し、通ったときだけ GitHub Pages に公開する。PR では、テストだけを流す
+# main に入ったら、単体テストを流し、通ったときだけ GitHub Pages に公開する。PR では、テストだけを流す。
+# 文書だけの push では、何も流さない（公開するものが変わらない）。公開が失敗したあとにやり直すときは、手動で始める: gh workflow run pages.yml
 name: テストと公開
 
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**.md']
   pull_request:
   workflow_dispatch:
 
