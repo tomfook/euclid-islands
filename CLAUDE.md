@@ -29,7 +29,7 @@
 - タブレットで遊ぶ: 同じ Wi-Fi で `python3 serve.py` を実行し、出てきたアドレスを開く。`python3 -m http.server` は使わない（古い `js/` が混ざって止まる。わけは `docs/PROJECT_SUMMARY.md` の Tech Stack）
 - 単体テスト: `node --test test/*.test.js`（`npm test` でも同じ。引用符で囲むと Node 20 で落ちる）
 - 通しプレイ: `npm install` のあと `npm run test:e2e`（全部で約40分。3本ずつ並行に流すと約23分。1本だけなら `node e2e/<file>.play.js <mouse|touch>`。島の地図は、うしろに `places`（出入り）か `record`（攻略の記録）を付けると半分ずつ流せる）。並行は3本ずつまでにし（CPU が先に詰まる）、エンディングの2本は最後に単独で流す。先に `/tmp` とメモリの空き（`free -m`）を見て、空きが少なければ2本ずつにする。流している間は、撮影用などのブラウザを足して動かさない（時間をねらう検査が落ちる）。`E2E_SHOTS=<dir>` で画像を保存する。英語の画面で流すには `node -r ./e2e/english.js e2e/<file>.play.js <mouse|touch>`。本数・時間・並行の記録は `docs/PROJECT_SUMMARY.md` の Tech Stack
-- 公開: main に push すると、単体テストが通りしだい https://tomfook.github.io/euclid-islands/ に出る（通しプレイは自動では流れない）。ゲームの中身や見た目を変えるときは、ブランチを切り、通しプレイと見た目を確かめてから main にマージする。文書や小さな直しは、main に直接コミットしてよい。常設の `dev` ブランチは作らない（2026-12-25、作者と決めた）
+- 公開: main に push すると、単体テストが通りしだい https://tomfook.github.io/euclid-islands/ に出る（通しプレイは自動では流れない。文書だけの push では、テストも公開も流れない）。ゲームの中身や見た目を変えるときは、ブランチを切り、通しプレイと見た目を確かめてから main にマージする。文書や小さな直しは、main に直接コミットしてよい。常設の `dev` ブランチは作らない（2026-12-25、作者と決めた）
 - ファイルごとの役割は `docs/CODE_MAP.md`。`js/` のファイルを足す・消す・分けるときは、そこも直す
 
 ## Code Rules
