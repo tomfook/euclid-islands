@@ -8,6 +8,7 @@
 //   - 内がわの面は、いつも細い線でふちどる（ふちの面と色が近い向きでも、内がわが元の形に見えるように）
 //   - 宝石の色に、赤（かさなりの合図）と白（面1のすきまの扇）は使わない
 //   - 床は無地。目地・もよう・輪をかかない（石の並びや、すきまとまぎれる）。かべ・柱・石段にも、多角形のもようをかかない
+//   - ひし形・台形（「ゆかを つくろう」だけ）も、同じ決まりで描く（drawCut）。台形の長い辺のまんなかの点は、かどに見せない
 //   - 飾りは、床の外（かべ・柱・石段）にだけ置く。宝石に見える物は置かない（運べる宝石と まちがえる）
 //
 // drawGem・iconPoints は、島の地図でも使う。
@@ -38,6 +39,8 @@
     6: { main: '#1fc07e', light: '#aaf8d6', dark: '#086f45' }, // 緑
     8: { main: '#ffa01f', light: '#ffe2a4', dark: '#ab5b06' }, // だいだい
     12: { main: '#a064ff', light: '#e0caff', dark: '#5223ab' }, // むらさき
+    rhomb: { main: '#22c3dd', light: '#c0f6ff', dark: '#0b6d86' }, // 水色
+    trap: { main: '#ff9a1f', light: '#ffe2a4', dark: '#a85406' }, // だいだい（正八角形は、同じ場面に出ない）
   };
   const CUT = 0.22; // ふちの面のはば（辺の長さ 1 のとき）
   const SHADES = {}; // ふちの面の色。光は左上から。よく使う色を作りおきする
@@ -147,6 +150,44 @@
     ctx.strokeStyle = '#ffe08c';
     ctx.lineWidth = plain ? 0.7 : 1.3;
     ctx.stroke();
+  }
+
+  // 正多角形でない宝石（ひし形 'rhomb'・台形 'trap'）。pts は、形の計算（tile-floor-levels.js）の頂点の順。
+  // 内がわの面は、どの辺からも同じはばだけ内がわ
+  function drawCut(ctx, pts, shape) {
+    const P = shape === 'trap' ? pts.filter(function (_, i) { return i !== 1; }) : pts, n = P.length;
+    const edge = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), c = middle(P, n);
+    const w = Math.min(CUT, (shape === 'trap' ? 0.433 : 0.25) * 0.42) * edge;
+    const L = P.map(function (p, i) { // 辺を内がわへずらした線
+      const q = P[(i + 1) % n], d = Math.hypot(q.x - p.x, q.y - p.y), x = (q.x - p.x) / d, y = (q.y - p.y) / d;
+      return { x: p.x - y * w, y: p.y + x * w, dx: x, dy: y };
+    });
+    const In = L.map(function (b, i) {
+      const a = L[(i + n - 1) % n], t = ((b.x - a.x) * b.dy - (b.y - a.y) * b.dx) / (a.dx * b.dy - a.dy * b.dx);
+      return { x: a.x + a.dx * t, y: a.y + a.dy * t };
+    });
+    const path = function (list) {
+      ctx.beginPath();
+      list.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
+      ctx.closePath();
+    };
+    ctx.lineJoin = 'round';
+    path(P);
+    ctx.fillStyle = art.lin(ctx, c.x - edge * 0.25, c.y - edge * 0.42, c.x + edge * 0.25, c.y + edge * 0.42, TABLE[shape]);
+    ctx.fill();
+    L.forEach(function (l, i) {
+      const j = (i + 1) % n, lit = -(l.dy * 0.5 - l.dx * 0.866), tone = lit >= 0 ? 0.3 + 0.7 * lit : -0.3 + 0.7 * lit;
+      ctx.fillStyle = SHADES[shape][Math.round((tone + 1) * 8)];
+      path([P[i], P[j], In[j], In[i]]);
+      ctx.fill();
+    });
+    path(In);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.lineWidth = clamp(edge * 0.022, 0.6, 1.8);
+    ctx.stroke();
+    path(P);
+    ctx.strokeStyle = '#a8752a'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = '#ffe08c'; ctx.lineWidth = 1.3; ctx.stroke();
   }
 
   // 金のくい
@@ -671,7 +712,7 @@
   }
 
   Euclid.tileArt = {
-    drawGem: drawGem, drawGlint: drawGlint, iconPoints: iconPoints, drawStud: drawStud, spark: spark,
+    drawGem: drawGem, drawCut: drawCut, drawGlint: drawGlint, iconPoints: iconPoints, drawStud: drawStud, spark: spark,
     hall: hall, sidePillar: sidePillar, pillarSheet: pillarSheet, torchFire: torchFire, titleHall: titleHall, titlePlan: titlePlan, titleTorch: titleTorch,
     jewelBox: jewelBox, hint: hint, star: star, marks: marks, faceDots: faceDots, count: count, niche: niche, nicheRing: nicheRing, textButton: textButton, playButton: playButton, title: title,
   };

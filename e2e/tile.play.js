@@ -176,6 +176,108 @@ run(async (browser) => {
     return st;
   };
 
+  // ===== 面2のつづき: ゆかを つくろう =====
+  const floorPlay = async () => {
+    const F = require('../js/tile-floor-levels.js');
+    const look = () => page.evaluate(() => {
+      const d = Euclid.current.debug, b = d.build, S = b.state, v = d.view;
+      return { title: d.state.title, mode: d.state.mode, tiles: S.tiles.map((t) => ({ s: t.s, v: t.v, d: t.d, c: t.c, r: t.r })), pegs: Object.keys(S.pegs).sort(), past: S.past.length, red: !!(S.fly && S.fly.red), fly: !!S.fly, demo: !!S.demo, to: S.drag && S.drag.to ? { over: S.drag.to.over } : null,
+        slots: d.traySlots(), undo: d.undoButton(), out: b.outButton(), ready: b.outReady(performance.now() / 1000), scale: v.scale, texts: window.__texts || [], view: { w: v.w, h: v.h, left: v.left, right: v.right, top: v.top, band: v.band, trayH: v.trayH } };
+    });
+    const wait = async (pred, ms = 3000) => { const end = Date.now() + ms; let x = await look(); while (!pred(x) && Date.now() < end) { await sleep(30); x = await look(); } return x; };
+    const same = (x) => JSON.stringify(x.tiles.map((t) => t.v));
+    // 置ける所（over も）。画面の中の場所つき
+    const spots = (s) => page.evaluate((s) => { const b = Euclid.current.debug.build; return b.places(s).map((t) => ({ over: t.over, v: t.v, at: b.at(t.c), d: Math.hypot(t.c.x, t.c.y) })).sort((p, q) => p.d - q.d); }, s);
+    const drag = async (a, b, mid) => { await down(a.x, a.y); for (let i = 1; i <= 6; i++) { await move(a.x + (b.x - a.x) * i / 6, a.y + (b.y - a.y) * i / 6); await sleep(14); } if (mid) await mid(); await up(); };
+    const slot = (x, s) => x.slots.find((t) => t.n === s);
+
+    let x = await wait((y) => y.mode === 'build' && y.scale > 1, 4000);
+    assert(x.mode === 'build' && x.tiles.length >= 3 && x.pegs.join() === '0,0,0,0', `くいのまわりの宝石（${x.tiles.length}）だけが残って、「ゆかを つくろう」が始まる`);
+    await sleep(900); // 近づく動きが終わるまで
+    x = await look();
+    assert(x.texts.includes(say('すきな ところに ならべて みよう')), '「すきな ところに ならべて みよう」');
+    assert(x.slots.length === 6 && x.slots.every((s, i) => s.size >= 48 && s.x - s.size / 2 >= 0 && s.x + s.size / 2 <= x.view.w && s.y + s.size / 2 <= x.view.h && x.slots.every((t, j) => j <= i || Math.abs(s.x - t.x) >= s.size - 1e-6 || Math.abs(s.y - t.y) >= s.size - 1e-6)), `盆の6つの宝石は、画面の中で、重ならない（大きさ ${Math.round(x.slots[0].size)}）`);
+    assert([x.undo, x.out].every((b) => b.x - b.r >= 0 && b.x + b.r <= x.view.w && b.y - b.r >= 0 && b.y + b.r <= x.view.h && x.slots.every((s) => Math.abs(b.x - s.x) >= b.r + s.size / 2 || Math.abs(b.y - s.y) >= b.r + s.size / 2)), 'ボタンは、画面の中で、宝石箱にかからない');
+    await shot('b-start');
+    x = await wait((y) => y.demo, 8000);
+    assert(x.demo, '触らないでいると、おてほんの手が出る');
+    await sleep(1100); await shot('b-demo');
+
+    // 運んでいる途中に、2本目の指（手のひら）が触れても、宝石は手から離れない
+    if (mode === 'touch') {
+      x = await look();
+      const n = x.tiles.length, a = slot(x, 3), to = (await spots(3)).find((q) => !q.over).at;
+      const at = (k) => ({ x: a.x + (to.x - a.x) * k, y: a.y + (to.y - a.y) * k, id: 1 }), palm = { x: x.view.w - 12, y: x.view.h - 12, id: 2 };
+      await T('touchStart', [at(0)]);
+      for (const k of [0.2, 0.4, 0.6]) { await T('touchMove', [at(k)]); await sleep(14); }
+      await T('touchStart', [at(0.6), palm]);
+      for (const k of [0.8, 1]) { await T('touchMove', [at(k), palm]); await sleep(14); }
+      await T('touchEnd', []);
+      x = await wait((y) => !y.fly && y.tiles.length === n + 1);
+      assert(x.tiles.length === n + 1, '運んでいる途中に、2本目の指が触れても、宝石を置ける');
+      await tap(x.undo);
+      x = await look();
+      assert(x.tiles.length === n && x.past === 0, '「もどす」で、置く前にもどる');
+    }
+
+    // うまりかけのかどを、ぴったりにする宝石を選んで置いていく
+    const put = async (s, pick) => {
+      x = await look();
+      const t = (await spots(s)).filter((q) => !q.over).find(pick || (() => true));
+      if (!t) return false;
+      const n = x.tiles.length;
+      await drag(slot(x, s), t.at);
+      x = await wait((y) => !y.fly && y.tiles.length === n + 1);
+      const id = (v) => v.map(F.key).sort().join(';');
+      assert(x.tiles.length === n + 1 && x.tiles.some((q) => id(q.v) === id(t.v)), `${F.NAME[s]}を、ねらった辺にくっつけた`);
+      assert(x.pegs.join() === F.full(x.tiles).map((o) => o.key).sort().join(), `金のくいは、ぐるりがうまったかどにだけ立つ（${x.pegs.length}）`);
+      return true;
+    };
+    for (const s of F.TRAY) assert(await put(s), `${F.NAME[s]}を置ける`);
+    for (let i = 0; i < 10; i++) {
+      x = await look();
+      const open = F.corners(x.tiles).filter((o) => o.sum < 360 && o.sum >= 180).sort((a, b) => b.sum - a.sum);
+      let done = false;
+      for (const o of open) {
+        for (const s of F.TRAY) if (!done && F.SHAPES[s].includes(360 - o.sum)) done = await put(s, (t) => t.v.some((p, j) => F.key(p) === o.key && F.SHAPES[s][j] === 360 - o.sum));
+        if (done) break;
+      }
+      if (!done) break;
+    }
+    assert(x.pegs.length >= 6, `考えて置くと、金のくいがふえる（${x.pegs.length}）`);
+    await sleep(900); await shot('b-many');
+
+    // 入らない所: かさなった所を見せて、盆へ帰る
+    x = await look();
+    const was = same(x), past = x.past;
+    let bad = null, bs = null;
+    for (const s of [6, 4, 'trap']) if (!bad) { bad = (await spots(s)).find((t) => t.over); bs = s; }
+    await drag(slot(x, bs), bad.at);
+    x = await wait((y) => y.red, 600);
+    assert(x.red && same(x) === was, `入らない所で放すと、${F.NAME[bs]}は置かれず、かさなった所が出る`);
+    await sleep(350);
+    assert((await look()).texts.includes(say('かさなる')), '「かさなる」');
+    await shot('b-over');
+    x = await wait((y) => !y.fly);
+    assert(same(x) === was && x.past === past, 'かさなった宝石は帰る。「もどす」の手にも数えない');
+
+    // 置いた宝石を盆へ → 片づく → もどす
+    const last = await page.evaluate(() => { const b = Euclid.current.debug.build, t = b.state.tiles, v = Euclid.current.debug.view; const u = t.filter((q) => { const p = b.at(q.c); return p.x > v.left + 40 && p.x < v.w - v.right - 40 && p.y > v.top + 20 && p.y < v.h - v.band - v.trayH - 20; }); return b.at(u[u.length - 1].c); });
+    await drag(last, slot(x, 4));
+    x = await wait((y) => y.tiles.length === JSON.parse(was).length - 1);
+    assert(x.tiles.length === JSON.parse(was).length - 1 && x.pegs.join() === F.full(x.tiles).map((o) => o.key).sort().join(), '置いた宝石を盆へ運ぶと片づき、すきまのあいたかどの くいは消える');
+    await tap(x.undo);
+    x = await look();
+    assert(same(x) === was, '「もどす」で、片づけた宝石がもどる');
+    await tap(x.slots[0]);
+    assert(same(await look()) === was, '盆をタップしただけでは、置かれない');
+
+    x = await wait((y) => y.ready, 4000);
+    await tap(x.out);
+    x = await wait((y) => y.title);
+    assert(x.title, '右上の矢印で、題名へもどる');
+  };
+
   try {
     let st = await snap();
     assert(st.title, 'タイトル画面から始まる');
@@ -358,8 +460,11 @@ run(async (browser) => {
     if (mode === 'mouse') {
       assert(st.found === 10 && st.all && st.texts.includes(say('ぜんぶ みつけた！')), '10こ見つけると「ぜんぶ みつけた！」');
       await next();
+      await sleep(650); await shot('b-melt');
+      await floorPlay();
+      assert((await page.evaluate(() => Euclid.lastClear)) === 'tile', '攻略は、10こめで決まったまま');
       st = await until((s) => s.title);
-      assert(st.title && st.faceStars.join() === String(stars), `10こそろえるとタイトルへ。面1の星 ${st.faceStars}`);
+      assert(st.title && st.faceStars.join() === String(stars), `10こそろえて、床を作るとタイトルへ。面1の星 ${st.faceStars}`);
       await sleep(700); await shot('end');
       // もう一度遊ぶと、面1の問題が変わっている
       await tap(st.titleButton);
@@ -371,6 +476,15 @@ run(async (browser) => {
       await next();
       st = await until((s) => s.canPlace && s.added.length === 0);
       assert(!st.title && st.found === seenKeys.size, 'ぜんぶ見つけるまで、続けて並べられる。見つけた数は残る');
+      // 「ゆかを つくろう」を、直接開いて遊ぶ
+      await page.goto(URL + '&face=3');
+      await sleep(700);
+      await page.evaluate(() => { window.__cancels = 0; document.getElementById('stage').addEventListener('pointercancel', () => window.__cancels++);
+        const P = CanvasRenderingContext2D.prototype, fill = P.fillText; let cur = [];
+        P.fillText = function (t) { cur.push(t); return fill.apply(this, arguments); };
+        const loop = () => { if (cur.length) { window.__texts = cur; cur = []; } requestAnimationFrame(loop); }; requestAnimationFrame(loop); });
+      await tap((await snap()).titleButton);
+      await floorPlay();
     }
     const cancels = (await snap()).cancels;
     assert(cancels === 0, `pointercancel は起きていない（${cancels}）`);
