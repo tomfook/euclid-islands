@@ -26,6 +26,9 @@
 //      10こ見つけると終わり。途中でやめるボタンはない（「おわる」は押しまちがえるので、なくした。作者の指摘、2026-12-15。
 //      やめるときは、地図から入ったときに出る左上の「ちず」）
 //
+// 面2のつづき（「ゆかを つくろう」。state.mode === 'build'）: 10こめのあと「つぎへ」を押すと、もようが外がわから消えて、
+//   くいのまわりの宝石だけが残る。そこへ、好きな宝石を、好きな辺にくっつけていく。中身は js/tile-floor.js、計算は js/tile-floor-levels.js
+//
 // 1しゅるいの石を順にはめる面は、はじめにあったが、なくした（作者の判断、2026-12-15）。
 // 角の数字は出さない。盆の石には、形の名前（正三角形 など）を添える（作者の判断、2026-12-15）。
 //
@@ -71,10 +74,11 @@
   const SPREAD_AGAIN = 1.2; // 面2: もう見つけた並べ方のとき
   const SHAKE = 0.7; // 面2: しきつめられない並べ方で、石がふるえる時間
   const DEMO = 1.9; // おてほんの手が1回動く時間
+  const MELT = 1.3; // 10こめのあと、もようが外がわから消えきるまでの時間
   const SPREAD_VIEW = 6.5; // 面2: 広がるとき、くいからこの長さまでが見える大きさに、画面が引く（辺の長さ 1）
   // スマホの横向きの置き方。left は左わき（面1はボタン、面2は見つけたもようの枠）、pick・free は右わき（宝石箱）の幅。
   // pillars は、床の両はしの柱のぶん。foot は、床の下のふち
-  const SIDE = { left: 112, pick: 116, free: 184, pillars: 80, foot: 12, top: 82, r: 32 };
+  const SIDE = { left: 112, pick: 116, free: 184, build: 176, pillars: 80, foot: 12, top: 82, r: 32 };
   const IDLE_BEFORE_DEMO = 5; // 何もしない時間がこれだけ続くと、おてほんの手を出す（秒）
 
   // 前の回に出した、面1の問題（同じ問題を続けて出さない。地図へもどって入り直しても覚えている）
@@ -134,6 +138,9 @@
     let rafId = 0;
     let everPlaced = false; // 石の置き方を、この子がもう知っているか
     const run = Euclid.starRun.create('tile'); // 通しの星（面1の問題に1つ）
+    const build = Euclid.tileFloor.create({
+      ctx: ctx, view: view, random: random, run: run, slots: traySlots, onFloor: onFloor, sideways: sideways, undoButton: undoButton, hand: drawHand, done: showTitle,
+    });
     const ways = levels.freeWays(levels.DEFS[1].tray).filter(function (w) { return w.floor; }); // 面2: 集める並べ方（しきつめられるものだけ）
 
     // ---- 面と組 ----
@@ -150,12 +157,29 @@
       startRound(0);
     }
 
+    // 面2のつづき「ゆかを つくろう」へ。くいのまわりの並べ方 seq と、その向き（度）を引きつぐ
+    function startBuild(seq, turn) {
+      const from = view.scale;
+      state.title = false;
+      state.face = levels.DEFS.length - 1;
+      state.mode = 'build';
+      state.round = { start: [], tray: Euclid.tileFloorLevels.TRAY, solutions: [], turn: turn };
+      state.added = [];
+      state.anim = state.fl = state.result = state.drag = null;
+      state.queue = [];
+      state.meltAt = -1;
+      state.demo = false;
+      build.enter(seq, turn * RAD, now, from);
+      layout();
+    }
+
     function startRound(i) {
       state.roundIndex = i;
       state.round = state.rounds[i];
       state.added = []; // 子どもが足した石（角の数）。くいのまわりに、はじめの石のあとへ順に並ぶ
       state.fl = null; // 面2: 判定している並べ方。{ key, yes, isNew, cells（広がる石） }。ぴったりうまったときに作る
       state.judging = false; // 面2: しきつめられるかを、確かめて見せている最中か
+      state.meltAt = -1; // 10こめのあと、もようが消えはじめた時刻
       state.spreadAt = -1; // 面2: 広がり（またはふるえ）はじめる時刻
       state.clean = true; // 面1: かさなり・もどす・こたえが、まだ一度もないか
       // 面2は、並べるたびに石の向きを変える
@@ -182,7 +206,7 @@
     // 「こたえ」は面1だけ
     function canReveal() { return state.mode === 'pick' && !state.result && !state.revealed; }
     function foundCount() { return Object.keys(state.found).length; }
-    function nextReady() { return !!state.result && now - state.result.at > RESULT_SHOW; }
+    function nextReady() { return !!state.result && state.meltAt < 0 && now - state.result.at > RESULT_SHOW; }
 
     // i ばんめの石が始まる向き（ラジアン）。はじめの石の向きは組ごとに決まっている
     function startAngle(i) {
@@ -244,6 +268,12 @@
     // 石の大きさ（1辺の長さのピクセル）を決める。面2は、しきつめられる並べ方のとき、広がりが見えるところまで画面が引く
     function zoom() {
       // くいから、いちばん遠くまで出る石の長さ（石はどの向きにも出るので、円で場所をとる）
+      if (state.mode === 'build') { // 引きは build が決める（もようの大きさから、だんだん近づく）
+        view.cx = (view.left + view.w - view.right) / 2;
+        view.cy = view.top + boardH() / 2;
+        view.scale = build.scale(scaleFor(build.NEAR), now);
+        return;
+      }
       let far = 1;
       state.round.start.concat(state.round.tray).forEach(function (n) { far = Math.max(far, levels.reach(n)); });
       if (state.fl && state.fl.cells) far += (SPREAD_VIEW - far) * easeInOut((now - state.spreadAt) / ZOOM);
@@ -275,6 +305,10 @@
           const high = view.h - SIDE.foot - y0 - 6, z = Math.min(84, high / tray.length - 9);
           return tray.map(function (n, i) { return { n: n, x: x, y: y0 + high / 2 + (i - (tray.length - 1) / 2) * (z + 9), size: z, r: z * 0.29 }; });
         }
+        if (tray.length > 4) { // 6つなら、2列で3段（「もどす」は左わき）
+          const high = view.h - SIDE.foot - y0 - 8, z = Math.min(74, high / 3 - 9);
+          return tray.map(function (n, i) { return { n: n, x: x + (i % 2 ? 0.5 : -0.5) * (z + 8), y: y0 + high / 2 + (Math.floor(i / 2) - 1) * (z + 9), size: z, r: z * 0.29 }; });
+        }
         const z = Math.min(74, (undoButton().y - SIDE.r - 8 - y0 - 15) / 2);
         return tray.map(function (n, i) { return { n: n, x: x + (i % 2 ? 0.5 : -0.5) * (z + 8), y: y0 + 8 + z + (i > 1 ? 0.5 : -0.5) * (z + 9), size: z, r: z * 0.29 }; });
       }
@@ -289,6 +323,7 @@
     // 下の2つのボタンの場所（左が「もどす」、右が「こたえ」）。スマホの横向きでは、面1は左わきの上下、面2は宝石箱の下に1つ
     function sideButton(side) {
       if (sideways()) {
+        if (state.mode === 'build') return { x: view.left / 2 - 2, y: view.h - SIDE.foot - 42, r: SIDE.r };
         if (state.mode === 'free') return { x: view.w - view.right / 2, y: view.h - SIDE.foot - 42, r: SIDE.r };
         return { x: view.left / 2 - 2, y: view.top + (view.h - SIDE.foot - view.top) * (side < 0 ? 0.28 : 0.74), r: SIDE.r };
       }
@@ -439,7 +474,7 @@
         return;
       }
       if (state.face + 1 < levels.DEFS.length) startFace(state.face + 1);
-      else showTitle();
+      else state.meltAt = now; // もようが消えたら、つづきへ（tick）
     }
 
     function showTitle() {
@@ -455,6 +490,11 @@
 
     function tick() {
       if (state.title) return;
+      if (state.mode === 'build') { build.tick(now); return; }
+      if (state.meltAt >= 0) {
+        if (now - state.meltAt > MELT) { build.keep(canvas); startBuild(tiles(), state.round.turn); }
+        return;
+      }
       if (state.anim && now - state.anim.at >= animLength(state.anim)) animDone();
       if (state.queue.length && !state.anim && !state.result && now >= state.queueAt) {
         const step = state.queue.shift();
@@ -487,6 +527,7 @@
     }
 
     function abandon() {
+      if (state.mode === 'build') build.cancel();
       state.drag = null;
       state.tap = null;
       activePointer = null;
@@ -505,6 +546,7 @@
       touched();
       state.tap = { start: sp };
       if (state.title) return;
+      if (state.mode === 'build') { build.down(sp, now); return; }
       const slot = slotAt(sp);
       // 盆の石をつかむ（広場へ運んで放すと置かれる）
       if (slot && canPlace()) state.drag = { n: slot.n, start: sp, pos: sp, moved: false };
@@ -514,6 +556,7 @@
       if (e.pointerId !== activePointer) return;
       e.preventDefault();
       touched();
+      if (state.mode === 'build' && !state.title) { build.move(eventPoint(e), now); return; }
       if (!state.drag) return;
       const sp = eventPoint(e);
       state.drag.pos = sp;
@@ -535,6 +578,7 @@
       state.tap = null;
       release(e);
       touched();
+      if (state.mode === 'build' && !state.title) { build.up(sp, now); return; }
       if (drag) {
         drag.pos = sp;
         if (!drag.moved) {
@@ -567,10 +611,16 @@
 
     function hit(sp, b, pad) { return geo.dist(sp, b) <= b.r + (pad || 12); }
 
+    // はじめるボタン。動作確認用（?face=2 で面2、?face=3 で「ゆかを つくろう」）でなければ、面1から
+    function begin() {
+      if (options.face === 3) startBuild(ways[Math.floor(random() * ways.length)].seq, Math.floor(random() * 24) * 15);
+      else startFace(options.face === 2 ? 1 : 0);
+    }
+
     function handleTap(sp) {
       if (state.title) {
         // どこをタップしても始まる（ボタンを外しても困らないように）
-        if (now - state.titleAt > 0.4) { run.begin(); startFace(0); }
+        if (now - state.titleAt > 0.4) { run.begin(); begin(); }
         return;
       }
       if (state.result) {
@@ -609,7 +659,7 @@
     function drawSides() {
       const V = hallView();
       [-1, 1].forEach(function (d) {
-        if (state.fl && state.fl.cells) {
+        if (state.mode === 'build' || (state.fl && state.fl.cells)) {
           const p = sheet('pillar' + d, [V.w, V.h, V.left, V.right, V.top, view.dpr].join(), function () { return pics.pillarSheet(V, d, view.dpr); });
           art.stamp(ctx, p.img, p.x, p.y, view.dpr);
         }
@@ -696,6 +746,7 @@
       const t = now - state.spreadAt - ZOOM * 0.5;
       if (t <= 0) return;
       const far = Math.hypot(view.w, view.h) / 2 / view.scale + 2;
+      const rim = state.meltAt < 0 ? far : far * (1 - (now - state.meltAt) / MELT); // これより外がわの宝石は、もう消えた
       const keep = now - state.spreadAt > ZOOM;
       const key = [keep, view.w, view.h, view.dpr, view.scale, view.cx, view.cy].join(); // ためはじめるときは、かならず新しくする
       const fc = floor.canvas.getContext('2d');
@@ -712,7 +763,7 @@
       }
       const grown = function (cell) { return geo.clamp((t - (cell.d / far) * spreadTime()) / 0.3, 0, 1); };
       // 石は近い順。画面に入らない石と、まだ出ていない石からあとは描かない
-      const shown = function (i) { return i < fl.cells.length && fl.cells[i].d <= far && grown(fl.cells[i]) > 0; };
+      const shown = function (i) { return i < fl.cells.length && fl.cells[i].d <= rim && grown(fl.cells[i]) > 0; };
       ctx.save();
       ctx.beginPath();
       ctx.rect(view.left, view.top, view.w - view.left - view.right, view.h - view.top - view.band - view.trayH);
@@ -721,6 +772,17 @@
         while (shown(floor.count) && grown(fl.cells[floor.count]) >= 1) {
           const cell = fl.cells[floor.count++];
           pics.drawGem(fc, cell.pts.map(toScreen), cell.n, now, 'still');
+        }
+        while (floor.count && fl.cells[floor.count - 1].d > rim) { // 消えた宝石のぶんだけ、ためた絵をけずる
+          fc.save();
+          fc.globalCompositeOperation = 'destination-out';
+          fc.beginPath();
+          fl.cells[--floor.count].pts.map(toScreen).forEach(function (p) { fc.lineTo(p.x, p.y); });
+          fc.closePath();
+          fc.fill();
+          fc.lineWidth = 2.6;
+          fc.stroke();
+          fc.restore();
         }
         if (floor.count) ctx.drawImage(floor.canvas, 0, 0, canvas.width / view.dpr, canvas.height / view.dpr);
       }
@@ -869,14 +931,18 @@
       pics.hint(ctx, view.w, text, tone);
     }
 
-    function drawTray() {
-      const slots = traySlots();
-      const active = canPlace();
+    function drawBox(slots) {
       // 宝石箱。中の宝石だけを毎コマ描く
       const top = sideways() ? 0 : trayTop() - 6, high = sideways() ? view.h : view.trayH + 16;
       art.stamp(ctx, sheet('box', [view.w, view.h, view.dpr, slots[0].size, slots.map(function (s) { return s.n; })].join(), function () {
-        return art.sheet(view.w, high, view.dpr, function (c) { c.translate(0, -top); pics.jewelBox(c, slots, slots.map(function (s) { return Euclid.lang.say(levels.NAME[s.n]); })); });
+        return art.sheet(view.w, high, view.dpr, function (c) { c.translate(0, -top); pics.jewelBox(c, slots, slots.map(function (s) { return Euclid.lang.say(levels.NAME[s.n] || Euclid.tileFloorLevels.NAME[s.n]); })); });
       }), 0, top, view.dpr);
+    }
+
+    function drawTray() {
+      const slots = traySlots();
+      const active = canPlace();
+      drawBox(slots);
       slots.forEach(function (s, i) {
         const held = state.drag && state.drag.n === s.n && state.drag.moved;
         const bob = active ? Math.sin(now * 3 + i * 1.1) * 2 : 0;
@@ -1055,6 +1121,15 @@
         drawTitle();
         return;
       }
+      if (state.mode === 'build') {
+        zoom();
+        drawBackground();
+        build.drawFloor(now);
+        drawSides();
+        drawBox(traySlots());
+        build.drawOver(now);
+        return;
+      }
       drawBackground();
       drawSpread();
       drawSides();
@@ -1134,6 +1209,7 @@
         ways: ways,
         gallery: gallery,
         demoTarget: demoTarget,
+        build: build,
       },
     };
   }

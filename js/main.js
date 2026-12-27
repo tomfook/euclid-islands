@@ -4,7 +4,7 @@
 //   ?game=treasure  宝の地図
 //   ?game=triangle  流木の三角
 //   ?game=laser     ひかりの洞窟（はじめの名前は「レーザー」）
-//   ?game=tile      宝石の神殿（引き継ぎ書の「タイル職人」）
+//   ?game=tile      宝石の神殿（引き継ぎ書の「タイル職人」）。&face=3 で、面2のつづきの「ゆかを つくろう」から始まる
 //   ?game=fold      まつりの切り紙（引き継ぎ書の「折って切って開いたら」）
 //   ?game=water     水かがみの入り江（引き継ぎ書の「水くみ最短ルート」）
 //   ?game=shadow    夕日のトーテム（引き継ぎ書の「影でノッポ測り」）
@@ -52,7 +52,7 @@
   const params = new URLSearchParams(root.location.search);
   const seed = params.get('seed');
   const options = seed !== null && seed !== '' && !isNaN(Number(seed)) ? { random: seededRandom(Number(seed)) } : {};
-  // ?face=2 などを付けると、その面から始まる（宝の地図・まつりの切り紙・水かがみの入り江・夕日のトーテム・カニのなわばり・大きな帆・ふたつの灯台・合わせ鏡と 三つ子の竜の動作確認用。水かがみの入り江とふたつの灯台は、1 でれんしゅうを飛ばす。エンディングでは場面）
+  // ?face=2 などを付けると、その面から始まる（宝の地図・宝石の神殿・まつりの切り紙・水かがみの入り江・夕日のトーテム・カニのなわばり・大きな帆・ふたつの灯台・合わせ鏡と 三つ子の竜の動作確認用。水かがみの入り江とふたつの灯台は、1 でれんしゅうを飛ばす。エンディングでは場面）
   // カニのなわばりだけは、4 で おまけ（3びきを好きに動かす場面）から始まる。ほかのゲームには4が無いので渡さない
   const face = params.get('face') || '';
   if (/^[123]$/.test(face) || (face === '4' && params.get('game') === 'pizza')) options.face = Number(face);
