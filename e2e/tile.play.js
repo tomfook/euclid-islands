@@ -203,6 +203,23 @@ run(async (browser) => {
     assert(x.demo, '触らないでいると、おてほんの手が出る');
     await sleep(1100); await shot('b-demo');
 
+    // 運んでいる途中に、2本目の指（手のひら）が触れても、宝石は手から離れない
+    if (mode === 'touch') {
+      x = await look();
+      const n = x.tiles.length, a = slot(x, 3), to = (await spots(3)).find((q) => !q.over).at;
+      const at = (k) => ({ x: a.x + (to.x - a.x) * k, y: a.y + (to.y - a.y) * k, id: 1 }), palm = { x: x.view.w - 12, y: x.view.h - 12, id: 2 };
+      await T('touchStart', [at(0)]);
+      for (const k of [0.2, 0.4, 0.6]) { await T('touchMove', [at(k)]); await sleep(14); }
+      await T('touchStart', [at(0.6), palm]);
+      for (const k of [0.8, 1]) { await T('touchMove', [at(k), palm]); await sleep(14); }
+      await T('touchEnd', []);
+      x = await wait((y) => !y.fly && y.tiles.length === n + 1);
+      assert(x.tiles.length === n + 1, '運んでいる途中に、2本目の指が触れても、宝石を置ける');
+      await tap(x.undo);
+      x = await look();
+      assert(x.tiles.length === n && x.past === 0, '「もどす」で、置く前にもどる');
+    }
+
     // うまりかけのかどを、ぴったりにする宝石を選んで置いていく
     const put = async (s, pick) => {
       x = await look();

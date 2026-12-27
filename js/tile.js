@@ -536,7 +536,8 @@
     function onDown(e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (activePointer !== null) {
-        if (state.drag && !e.isPrimary) return;
+        // 宝石を運んでいる途中に、ほかの指や手のひらが触れても、運びつづける（「ゆかを つくろう」で持っている宝石は build が覚えている）
+        if ((state.mode === 'build' ? build.state.drag : state.drag) && !e.isPrimary) return;
         abandon();
       }
       e.preventDefault();
