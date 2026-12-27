@@ -8,7 +8,7 @@ const T = require('../js/triangle-levels.js');
 
 const allRounds = () => T.DEFS.flatMap((def) => T.build(def, () => 0.3));
 
-test('判定: 引き継ぎ書の山場の組（3・4・9 は届かない、3・4・7 はぺちゃんこ）', () => {
+test('判定: 山場の組（3・4・9 は届かない、3・4・7 はぺちゃんこ）', () => {
   assert.deepEqual(T.classify(9, 3, 4), { kind: 'short', gap: 2 });
   assert.deepEqual(T.classify(8, 3, 4), { kind: 'short', gap: 1 });
   assert.equal(T.classify(7, 3, 4).kind, 'flat');
