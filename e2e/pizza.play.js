@@ -181,13 +181,16 @@ run(async (browser) => {
     // ===== 面2: 3びき =====
     console.log(`[${mode}] 面2`);
     const kinds = [];
+    const dirs = [];
     for (let round = 1; round <= 3; round++) {
       st = await until((s) => s.face === 2 && s.round === round && !s.busy, 8000);
       assert((round > 1 || st.food === 0) && st.marks.length === 0 && st.roads.length === 0, `面2の${round}問目: しるしも道も無い`);
       kinds.push(st.kind);
       const cs = st.crabs;
+      dirs.push(L.outward(cs));
       const cc = L.circumcenter(cs[0], cs[1], cs[2]);
       if (round === 1) await shot('f2-start');
+      if (round > 1) await shot(`f2-start${round}`);
       // 道が長い2組を選ぶ
       const pairs = [[0, 1], [0, 2], [1, 2]].map(([i, j]) => ({ i, j, len: L.firstEdgeLength(cs, i, j) })).sort((a, b) => b.len - a.len).slice(0, 2);
       if (round === 1) {
@@ -252,10 +255,12 @@ run(async (browser) => {
       assert(m && m.big && m.win.length === 3, `${round}問目: 道が交わる所で、3びきみんなで はんぶんこ`);
       st = await until((s) => s.ring && s.ring.k === 1, 5000);
       assert(st.cleared && st.ring && [0, 1, 2].every((i) => Math.abs(L.dist(st.ring.c, cs[i]) - st.ring.r) < 1e-9), `${round}問目: 3びきを通る輪がかかれる`);
-      if (round === 1) { await sleep(300); await shot('f2-ring'); }
+      await sleep(300);
+      await shot(round === 1 ? 'f2-ring' : `f2-ring${round}`);
       if (round < 3) await pressButton('つぎの もんだい');
     }
-    assert(kinds[0] === 'in' && kinds[1] === 'out', `面2: 1問目は内がわ、2問目は外がわ（${kinds.join(', ')}）`);
+    assert(kinds.join() === 'in,out,out', `面2: 1問目は内がわ、2・3問目は外がわ（${kinds.join(', ')}）`);
+    assert(L.turn(dirs[1], dirs[2]) >= L.TURN, `面2の3問目: 答えの向きが、2問目から${L.TURN}度以上変わる（${dirs[1].toFixed()}度 → ${dirs[2].toFixed()}度）`);
     st = await until((s) => s.star !== null);
     assert(st.food === 17 && st.star === true && st.stars[1] === 1, `面2のおしまい: えさ17こで、星（えさ ${st.food}）`);
     await sleep(700);

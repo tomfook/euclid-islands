@@ -188,12 +188,46 @@ test('面1: 考えて置く子は、いつも3回を終えられ、えさが星�
 
 // ---- 面2 ----
 
-test('面2: 1問目は答えが内がわ、2問目は外がわ、3問目はくじ（どちらも出る）', () => {
-  assert.equal(L.face2Kind(1, seeded(1)), 'in');
-  assert.equal(L.face2Kind(2, seeded(1)), 'out');
-  const n = { in: 0, out: 0 };
-  for (let s = 1; s <= 200; s++) n[L.face2Kind(3, seeded(s))]++;
-  assert.ok(n.in > 60 && n.out > 60, JSON.stringify(n));
+test('面2: 1問目は答えが内がわ、2・3問目は外がわ', () => {
+  assert.deepEqual([1, 2, 3].map((round) => L.face2Kind(round)), ['in', 'out', 'out']);
+});
+
+test('面2の2・3問目: 3びきのまん中（重心）や、いちばん遠い2ひきのまん中を押すだけでは、当たらない', () => {
+  for (const round of [2, 3]) {
+    for (let s = 1; s <= 300; s++) {
+      const cs = L.face2Crabs(L.face2Kind(round), seeded(s * 17 + round));
+      const center = { x: (cs[0].x + cs[1].x + cs[2].x) / 3, y: (cs[0].y + cs[1].y + cs[2].y) / 3 };
+      const [i, j] = [[0, 1], [0, 2], [1, 2]].sort((a, b) => L.dist(cs[b[0]], cs[b[1]]) - L.dist(cs[a[0]], cs[a[1]]))[0];
+      assert.ok(!L.readTap(cs, center).all, `${round}問目 種${s}: 重心で当たる`);
+      assert.ok(!L.readTap(cs, L.mid(cs[i], cs[j])).all, `${round}問目 種${s}: 遠い2ひきのまん中で当たる`);
+    }
+  }
+});
+
+test('面2の3問目: 答えの向きが、2問目から60度以上変わる。どの2問目のあとでも作れて、上・下・横のどれも出る', () => {
+  const seen = { up: 0, down: 0, side: 0 };
+  let bothDown = 0;
+  const isDown = (d) => d >= 45 && d <= 135; // y は下が正
+  for (let s = 1; s <= 400; s++) {
+    const rnd = seeded(s * 19);
+    const second = L.face2Crabs('out', rnd, L.face2Crabs('in', rnd));
+    const third = L.face2Crabs('out', rnd, second);
+    const [a, b] = [L.outward(second), L.outward(third)];
+    assert.ok(L.turn(a, b) >= 60, `種${s}: ${a} 度と ${b} 度`);
+    // outward は、いちばん遠い2ひきでないカニから、輪の中心への向き
+    const m = [0, 1, 2].sort((i, j) => L.dist(third[(j + 1) % 3], third[(j + 2) % 3]) - L.dist(third[(i + 1) % 3], third[(i + 2) % 3]))[0];
+    const cc = L.circumcenter(...third);
+    const r = L.dist(third[m], cc);
+    assert.ok(Math.hypot(third[m].x + r * Math.cos((b * Math.PI) / 180) - cc.x, third[m].y + r * Math.sin((b * Math.PI) / 180) - cc.y) < 1e-9, `種${s}: 向きがちがう`);
+    if (isDown(b)) seen.down++;
+    else if (isDown(-b)) seen.up++;
+    else seen.side++;
+    if (isDown(a) && isDown(b)) bothDown++;
+  }
+  assert.ok(seen.up > 60 && seen.side > 20 && seen.down < 280, JSON.stringify(seen));
+  assert.ok(bothDown < 220, `2問とも下が ${bothDown} / 400`);
+  assert.equal(L.outward(L.face2Crabs('in', seeded(1))), null);
+  assert.equal(L.outward([{ x: 1, y: 2 }, { x: 5, y: 2 }]), null);
 });
 
 test('面2: 3びきを通る輪の中心が、内がわ・外がわの決まりどおりで、浜の上の、ことばの帯より上にある', () => {
@@ -218,8 +252,9 @@ test('面2: 考えて置く子は、いつも3問を終えられ、えさが星�
   const run = (sigma, seed) => {
     const rnd = seeded(seed);
     let food = 0;
+    let cs = null;
     for (let round = 1; round <= L.ROUNDS; round++) {
-      const cs = L.face2Crabs(L.face2Kind(round, rnd), rnd);
+      cs = L.face2Crabs(L.face2Kind(round), rnd, cs);
       const r = playRound(cs, thinker(sigma), rnd, 400);
       if (!r.done) return null;
       food += r.food;

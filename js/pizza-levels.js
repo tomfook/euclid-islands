@@ -41,6 +41,7 @@
   const GOAL1 = 4; // 面1: 貝がらがこれだけ集まると道になる
   const GOAL2 = 2; // 面2: 同じ2ひきの貝がらが（SPACING 歩より離れて）これだけ集まると、その2ひきの道になる
   const ROUNDS = 3; // どの面も3回（面2は3問）
+  const TURN = 60; // 面2: 外がわの問題が続くとき、答えの向きを前の問題からこれだけ（度）以上変える
   const ROAD_MIN = 7; // 面1の道の、浜の上の長さ（歩）の下限
   const BAND = H - 2.2; // カニと答えの場所は、これより上に置く（下は、ことばの帯とボタン）
   const NFISH = 9; // 面3の魚
@@ -166,15 +167,34 @@
 
   // ---- 面2: 3びき ----
 
-  // 問題の形。1問目は答えが3びきの内がわ（'in'）、2問目は外がわ（'out'）、3問目はくじ
-  function face2Kind(round, random) {
-    if (round === 1) return 'in';
-    if (round === 2) return 'out';
-    return random() < 0.5 ? 'in' : 'out';
+  // 問題の形。1問目は答えが3びきの内がわ（'in'）、2・3問目は外がわ（'out'。3びきが、輪の半分より短い弧に並ぶ）。
+  // 内がわの形は、3びきのまん中を押すだけで約4割当たるので、1問目だけにする（2026-12-27、作者の指摘と判断）
+  function face2Kind(round) { return round === 1 ? 'in' : 'out'; }
+
+  // 外がわの形で、まん中のカニ（角がいちばん大きい）から見た答えの向き（度）。外がわの形でなければ null
+  function outward(cs) {
+    if (!cs || cs.length !== 3) return null;
+    for (let i = 0; i < 3; i++) {
+      if (angleAt(cs[(i + 1) % 3], cs[i], cs[(i + 2) % 3]) <= 90) continue;
+      const cc = circumcenter(cs[0], cs[1], cs[2]);
+      return cc && (Math.atan2(cc.y - cs[i].y, cc.x - cs[i].x) * 180) / Math.PI;
+    }
+    return null;
   }
 
-  function face2Crabs(kind, random) {
-    for (let n = 0; n < 200000; n++) {
+  // 2つの向き（度）のちがい。0〜180
+  function turn(a, b) {
+    const d = Math.abs(a - b) % 360;
+    return d > 180 ? 360 - d : d;
+  }
+
+  // before: 前の問題のカニ。どちらも外がわの形なら、答えの向きを TURN 度以上変える。
+  // 浜が横長で、外がわの形は8割ほどが「カニは上、答えは下」になる。変えないと、そっくりな問題が続く（2026-12-27、作者の判断）
+  function face2Crabs(kind, random, before) {
+    const last = kind === 'out' ? outward(before) : null;
+    // くじで作れるのは、向きの決まりが無ければ約2千回に1回、あると、いちばん作りにくい向きで約1万7千回に1回。
+    // 20万回であきらめると、約300万回に1回、ゲームが止まる計算になる
+    for (let n = 0; n < 1000000; n++) {
       const cs = [randPoint(random), randPoint(random), randPoint(random)];
       if (dist(cs[0], cs[1]) < 3.8 || dist(cs[1], cs[2]) < 3.8 || dist(cs[0], cs[2]) < 3.8) continue;
       const ang = [angleAt(cs[1], cs[0], cs[2]), angleAt(cs[0], cs[1], cs[2]), angleAt(cs[0], cs[2], cs[1])];
@@ -190,6 +210,7 @@
       // （答えが外がわの形では、長い辺の2ひきの道が浜の上で短くなるので、3組とも長くはできない）
       const edges = [[0, 1], [0, 2], [1, 2]].map(function (e) { return firstEdgeLength(cs, e[0], e[1]); }).sort(function (x, y) { return x - y; });
       if (edges[0] < 1.8 || edges[1] < 4) continue;
+      if (last !== null && turn(outward(cs), last) < TURN) continue;
       return cs;
     }
     throw new Error('面2のカニが置けない');
@@ -557,7 +578,7 @@
     FREE_GAP: FREE_GAP, FREE_AREA: FREE_AREA, BABY_CRAB: BABY_CRAB, BABY_SHELL: BABY_SHELL,
     dist: dist, mid: mid, angleAt: angleAt, circumcenter: circumcenter, onBeach: onBeach,
     bisectorInBeach: bisectorInBeach, firstEdgeLength: firstEdgeLength,
-    face1Crabs: face1Crabs, face2Kind: face2Kind, face2Crabs: face2Crabs,
+    face1Crabs: face1Crabs, face2Kind: face2Kind, face2Crabs: face2Crabs, outward: outward, turn: turn, TURN: TURN,
     readTap: readTap, canTouch: canTouch, blockers: blockers, blockR: blockR, apart: apart, race: race,
     sq: sq, owners: owners, tally: tally, countText: countText, winsAt: winsAt, makeField: makeField,
     canStand: canStand, placeAt: placeAt, easySpots: easySpots, steady: steady, demoTarget: demoTarget, border: border, borders: borders, region: region,
