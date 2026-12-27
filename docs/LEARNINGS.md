@@ -8,7 +8,7 @@ Project-specific lessons. Record failures, constraints, and pitfalls discovered 
 
 Written by `/kaizen-update-docs`: one line per day an inventory was made, newest first, three days at most. A promotion candidate that has no entry (one that comes from auto memory, for example) is also placed here. The format is under "Markers" below.
 
-- **Inventory**: 2026-12-27 (knowledge@d9ad980) — 絞り込み（差分4件に関係するエントリは無し。ほかに反映済みの11件を照合）。卒業 10 / 候補 1 / 先送り 0。決まりやテストになった6件も消した
+- **Inventory**: 2026-12-27 (knowledge@4d76d4a) — 絞り込み（1回目: 差分4件に関係するエントリは無し。ほかに反映済みの11件を照合。2回目: 差分3件に関係する1件を照合）。卒業 11（10 + 1） / 候補 1 / 先送り 0。1回目に、決まりやテストになった6件も消した
 - **Inventory**: 2026-12-26 — 卒業 0 / 候補 0 / 先送り 0
 - **Inventory**: 2026-12-25 — 卒業 0 / 候補 0 / 先送り 0
 
@@ -37,12 +37,12 @@ Read by the label at the start of the line (`kaizen-learnings-inventory.sh`). Do
 
 ## Lessons
 
-### 通しプレイが避けている所で、不具合を見落とした (2026-12-23)
+### 問題づくりのくじに条件を足し、引き直しの上限に近づいていた (2026-12-27)
 
-- **Situation**: 3つのPR（エンディング・ふたつの灯台の面3・宝の地図の面3）を、通しプレイが通った状態で確かめた
-- **Problem**: どれも、子どもがしそうな操作で不具合が出た（黄色い矢印をなぞると帆が上がらない、引き返した船をロープの上でずらせない、ためし掘りで同じ所を2回掘れる）。宝の地図の通しプレイは、前の穴の近くを避けて掘る場所を選んでいたので、同じ所を掘る操作を一度も試していなかった
-- **Lesson**: 通しプレイが場所を選ぶときに外している所は、子どもが押す所として別に試す
-- **Promotion candidate**: 通しのテストが、失敗しないように避けている操作の中に不具合が残る。どのプロジェクトの画面のテストでも起きる
+- **Situation**: 「カニのなわばり」の面2の問題は、3びきの場所をくじで引き、決まりに合うまで引き直して作る。3問目に「答えの向きを、2問目から60度以上変える」という条件を足した
+- **Problem**: 400種のテストは全部通ったが、別に3000組を数えると、引き直しが最大で約9.8万回あり、上限の20万回の半分近かった。上限をこえると例外でゲームが止まる。1回のくじで作れる割合は、いちばん作りにくい向きで約1万7千回に1回で、約300万回に1回止まる計算だった。上限を100万回に上げた（`js/pizza-levels.js` の `face2Crabs`）
+- **Lesson**: くじに条件を足したら、テストの合格だけで済ませない。いちばん作りにくい場合に、1回のくじで作れる割合を出し、上限まで外れる確率を計算する
+- **Promotion candidate**: 条件に合うまで引き直す作り方では、多くの回数で通っても、上限に当たる確率が残る。どのプロジェクトの問題やテストデータの生成でも起きる
 
 ### 学びの芯を使わずに解ける面を、点検で見落とした (2026-12-17)
 
