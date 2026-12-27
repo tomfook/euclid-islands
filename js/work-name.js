@@ -1,5 +1,5 @@
-// 作品名。画面に出すときは、どこでもここから読む（改名のときに直すのは、ここと index.html の <title>）。
-// index.html の <title> は、スクリプトが動く前に出る文字なので、同じ名前を直に書く（そろっているかは test/work-name.test.js が確かめる）。
+// 作品名。画面に出すときは、どこでもここから読む（改名のときに直すのは、ここと index.html の <title>・og:title。共有用の画像も scripts/share-image.js で作り直す）。
+// index.html の <title> と og:title は、スクリプトが動く前に読まれる文字なので、同じ名前を直に書く（そろっているかは test/work-name.test.js が確かめる）。
 (function (root) {
   'use strict';
   const Euclid = (root.Euclid = root.Euclid || {});

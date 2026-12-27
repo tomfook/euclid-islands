@@ -117,7 +117,8 @@ project:
 
 - **GitHub Pages で公開する**（https://tomfook.github.io/euclid-islands/ ）。コードも公開し、改善の PR も受ける。ライセンスは MIT
 - **公開前の古い履歴は、非公開のリポジトリ `euclid-islands-archive` にだけ残す。** 公開側へ push しない
-- しくみ: main に入ると `.github/workflows/pages.yml` が単体テストを流し、通ったら公開する（PR はテストだけ）。出すのは、`scripts/build-site.js` が組み立てる `index.html` と `js/` だけ
+- しくみ: main に入ると `.github/workflows/pages.yml` が単体テストを流し、通ったら公開する（PR はテストだけ）。出すのは、`scripts/build-site.js` が組み立てる `index.html` と `js/` と、共有用の画像 `share.jpg` だけ
+- **名前を聞いた人が、検索と貼られたリンクからたどり着けるようにする**（2026-12-27）。`index.html` に短い説明と、リンクを貼ったときに出る絵（`share.jpg`。タイトル画面を写したもの）を付けた。ゲームの画面には出ない
 - 選ばなかった案: itch.io を本体にする（iPad の Safari で、枠の中の `localStorage` が消えるという報告が複数ある。攻略の記録が消えると、ボスのとびらとエンディングが開かない。あとから宣伝用に足すのはよい）。Cloudflare（リポジトリを非公開のまま置けるが、コードも公開するので要らなくなった）
 
 ### ゲームと画面ごとに決めたこと
