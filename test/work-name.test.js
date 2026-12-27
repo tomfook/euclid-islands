@@ -15,9 +15,10 @@ root.self = root;
 vm.runInNewContext(read('js/work-name.js'), root);
 const NAME = root.Euclid.workName;
 
-test('index.html の <title> が、作品名と同じ', () => {
+test('index.html の <title> と og:title が、作品名と同じ', () => {
   assert.ok(NAME);
   assert.equal(html.match(/<title>([^<]*)<\/title>/)[1], NAME);
+  assert.equal(html.match(/<meta property="og:title" content="([^"]*)">/)[1], NAME);
 });
 
 test('作品名を、js/work-name.js のほかに直書きしていない', () => {
