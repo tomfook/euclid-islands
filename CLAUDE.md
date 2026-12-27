@@ -53,6 +53,7 @@
 ### Project Information
 - **[docs/PROJECT_SUMMARY.md](./docs/PROJECT_SUMMARY.md)** — Project overview, purpose, and tech stack
 - **[docs/games/](./docs/games/)** — ゲームごとの決めたこと・理由・試してやめた案・原則6の点検
+- **[docs/decisions/](./docs/decisions/)** — 決定の原本（`D<番号>.md`、1件1ファイル。日付・理由・範囲・比べた案）
 - **[docs/CODE_MAP.md](./docs/CODE_MAP.md)** — `js/` のファイルごとの役割
 - **[docs/LEARNINGS.md](./docs/LEARNINGS.md)** — Project-specific lessons (failures, constraints, pitfalls)
 - **[docs/NEXT_STEPS.md](./docs/NEXT_STEPS.md)** — 次にやること、先送りしたこと
