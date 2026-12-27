@@ -353,7 +353,7 @@
     const ctx = canvas.getContext('2d');
     const view = { w: 1, h: 1, dpr: 1, s: 1, ox: 0, oy: 0 };
     // t: ゲームの時計（秒）。動きはすべてこれで決める
-    const S = { title: true, titleAt: 0, t: 0, face: 0, round: 1, crabs: [], fx: [], buttons: [] };
+    const S = { title: true, titleAt: 0, t: 0, face: 0, round: 1, crabs: [], fx: [], buttons: [], nextAt: null }; // nextAt: 次への矢印が出た時刻
     const run = Euclid.starRun.create('pizza'); // 通しの星（面ごとに1つ）
     let last = null;
     let rafId = 0;
@@ -428,6 +428,7 @@
     }
 
     function nextRound() {
+      S.nextAt = null;
       if (S.round < L.ROUNDS) {
         S.round++;
         startRound(S.face === 1);
@@ -1519,7 +1520,7 @@
       ctx.fillText(text, view.ox + view.s * 0.4, view.oy + view.s * 0.55);
     }
 
-    // 右下のボタン
+    // 右下の横長のボタン（面3の「よーい ドン」と「もういちど おく」。次へ進むのは drawNext）
     function button(label, action) {
       const s = view.s;
       const b = { label: label, action: action, x: view.ox + (W - 4.6) * s, y: view.oy + (H - 1.05) * s, w: s * 4.3, h: Math.max(s * 0.9, 44) };
@@ -1533,10 +1534,21 @@
       S.buttons.push(b);
     }
 
-    // 次へのボタンのことば。面のさいごの回は次の面へ、面3のさいごは、しめくくりの場面（おまけ）へ
-    function nextLabel() {
-      if (S.round < L.ROUNDS) return S.face === 2 ? 'つぎの もんだい' : 'つぎへ';
-      return S.face < FACES ? 'つぎの めんへ' : 'つぎへ';
+    // 次へ進む丸い矢印（ほかのゲームと同じ絵）。右下の、カニも魚も置かない段に出す。
+    // 低い画面では段より大きくなるので、浜の右があいていれば、魚にかぶらないよう浜の外へ出す
+    function nextButton() {
+      const s = view.s;
+      const r = clamp(s * 0.55, 30, 44);
+      return { x: Math.min(view.w, view.ox + W * s + r * 2.6) - r * 1.3, y: Math.min(view.oy + (H - 1.05) * s + r, view.h - r * 1.2), r: r };
+    }
+
+    function drawNext() {
+      if (S.nextAt === null) S.nextAt = S.t;
+      const b = nextButton();
+      const k = easeOutBack((S.t - S.nextAt) / 0.4);
+      if (k > 0) arrowButton(b, k * (1 + 0.05 * Math.sin(S.t * 4)));
+      const reach = b.r + 10; // 絵より少し外を押しても進む
+      S.buttons.push({ label: 'next', action: nextRound, x: b.x - reach, y: b.y - reach, w: reach * 2, h: reach * 2 });
     }
 
     // 面の終わりの星（右上の海。ぽんと出る）
@@ -1607,7 +1619,7 @@
       const ready = S.cleared && !S.anim && !growing();
       drawMessage(S.cleared);
       drawStarBadge();
-      if (ready) button(nextLabel(), nextRound);
+      if (ready) drawNext();
     }
 
     function bubble(p, text, color, dy) {
@@ -1824,7 +1836,7 @@
       drawCount('ためした かず ' + S.tries + '　　' + S.round + ' / ' + L.ROUNDS + 'かいめ');
       let hasButton = true;
       if (res && res.k >= 1) {
-        if (res.win) button(nextLabel(), nextRound);
+        if (res.win) drawNext();
         else button('もういちど おく', retry);
       } else if (!r && S.placed && !S.drag && !tried()) {
         button('よーい ドン', startRace);
@@ -2080,6 +2092,7 @@
         growing: growing,
         titleButton: titleButton,
         outButton: outButton,
+        nextButton: nextButton,
         buttons: function () { return S.buttons.map(function (b) { return { label: b.label, x: b.x + b.w / 2, y: b.y + b.h / 2 }; }); },
         demo: demoNow,
         hint: hintRoads,

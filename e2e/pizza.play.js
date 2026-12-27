@@ -86,6 +86,19 @@ run(async (browser) => {
     await tapScreen(b);
   };
 
+  // 次へ進む矢印を押す。その前に、矢印が画面の中にあり、カニと魚にかぶらないことを見る
+  const pressNext = async () => {
+    const st = await until((s) => s.buttons.some((b) => b.label === 'next'), 6000);
+    const near = await page.evaluate(() => {
+      const d = Euclid.current.debug, b = d.nextButton(), s = d.state, u = d.view.s;
+      const gap = (size) => (p) => { const q = d.W2S(p); return Math.hypot(q.x - b.x, q.y - b.y) - b.r - size * u; };
+      const gaps = s.crabs.map(gap(0.5)).concat(s.face === 3 ? s.field.fish.map(gap(0.33)) : []);
+      return { gap: Math.min(...gaps), inside: b.x - b.r >= 0 && b.x + b.r <= innerWidth && b.y - b.r >= 0 && b.y + b.r <= innerHeight };
+    });
+    assert(near.inside && near.gap >= 0, `面${st.face}の${st.round}回目: 次への矢印は画面の中にあり、カニにも魚にもかぶらない（すきま ${near.gap.toFixed(1)}px）`);
+    await pressButton('next');
+  };
+
   // えさを置いて、走り終わるまで待つ。返す値: 置いたしるし（置けなければ null）
   const place = async (p) => {
     let st = await until((s) => !s.busy, 8000);
@@ -164,7 +177,7 @@ run(async (browser) => {
       assert(st.cleared && st.roads.length === 1, `${round}回目: 貝がらが4つたまると、道が出る`);
       if (round === 1) { await sleep(300); await shot('f1-road'); }
       if (round < 3) {
-        await pressButton('つぎへ');
+        await pressNext();
         st = await until((s) => s.round === round + 1);
         assert(st.walk, `${round + 1}回目: カニが歩いて場所を変える`);
         const next = st.crabs;
@@ -176,7 +189,7 @@ run(async (browser) => {
     assert(st.food === 14 && st.star === true && st.stars[0] === 1, `面1のおしまい: えさ14こで、星（えさ ${st.food}、星 ${st.star}）`);
     await sleep(700);
     await shot('f1-star');
-    await pressButton('つぎの めんへ');
+    await pressNext();
 
     // ===== 面2: 3びき =====
     console.log(`[${mode}] 面2`);
@@ -257,7 +270,7 @@ run(async (browser) => {
       assert(st.cleared && st.ring && [0, 1, 2].every((i) => Math.abs(L.dist(st.ring.c, cs[i]) - st.ring.r) < 1e-9), `${round}問目: 3びきを通る輪がかかれる`);
       await sleep(300);
       await shot(round === 1 ? 'f2-ring' : `f2-ring${round}`);
-      if (round < 3) await pressButton('つぎの もんだい');
+      if (round < 3) await pressNext();
     }
     assert(kinds.join() === 'in,out,out', `面2: 1問目は内がわ、2・3問目は外がわ（${kinds.join(', ')}）`);
     assert(L.turn(dirs[1], dirs[2]) >= L.TURN, `面2の3問目: 答えの向きが、2問目から${L.TURN}度以上変わる（${dirs[1].toFixed()}度 → ${dirs[2].toFixed()}度）`);
@@ -265,7 +278,7 @@ run(async (browser) => {
     assert(st.food === 17 && st.star === true && st.stars[1] === 1, `面2のおしまい: えさ17こで、星（えさ ${st.food}）`);
     await sleep(700);
     await shot('f2-star');
-    await pressButton('つぎの めんへ');
+    await pressNext();
 
     // ===== 面3: じんとり =====
     console.log(`[${mode}] 面3`);
@@ -355,7 +368,7 @@ run(async (browser) => {
       const n = st.f3.result.n;
       assert(n[0] > Math.max(...n.slice(1)) && Math.abs(n.reduce((a, b) => a + b, 0) - L.NFISH) < 1e-9, `${round}回目: とった数の合計は魚の数`);
       if (round === 2) { await sleep(300); await shot('f3-win2'); }
-      if (round < 3) await pressButton('つぎへ');
+      if (round < 3) await pressNext();
     }
     st = await until((s) => s.star !== null);
     assert(st.tries === 8 && st.star === false && st.stars[2] === 0, `面3のおしまい: ためした数8で、星はない（${st.tries}）`);
@@ -366,8 +379,8 @@ run(async (browser) => {
     const last = st.crabs;
     await sleep(1500);
     st = await snap();
-    assert(st.face === 3 && st.buttons.map((b) => b.label).join() === 'つぎへ', '面3のさいごも、いつもの「つぎへ」。押すまで、結果の画面は変わらない');
-    await pressButton('つぎへ');
+    assert(st.face === 3 && st.buttons.map((b) => b.label).join() === 'next', '面3のさいごも、いつもの次への矢印。押すまで、結果の画面は変わらない');
+    await pressNext();
 
     // ===== おまけ: 3びきを好きに動かす =====
     console.log(`[${mode}] おまけ`);
