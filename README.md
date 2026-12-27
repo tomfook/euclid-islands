@@ -4,6 +4,8 @@
 
 **遊ぶ: https://tomfook.github.io/euclid-islands/**
 
+どんなゲームかの説明（親や先生向け）: [ユークリー島の紹介記事（note）](https://note.com/wakarumade_asobu/n/n2f0a7794f9d9)
+
 - タブレット（指）でも、PC（マウス）でも遊べます。インストールは要りません
 - 日本語と英語で遊べます。タイトル画面の右下のボタンで切りかえます（You can play in English: https://tomfook.github.io/euclid-islands/?lang=en ）
 - 攻略の記録は、遊んだ端末のブラウザの中にだけ残ります
