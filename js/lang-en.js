@@ -127,8 +127,6 @@
     'カニを うごかして みよう': 'Try moving your crab',
     'カニを うごかそう': 'Move your crab',
     'どこに おけば かてる？': 'Where can you win?',
-    'つぎの もんだい': 'Next puzzle',
-    'つぎの めんへ': 'Next level',
     'えさ {n}こ　　{n} / {n}かいめ': 'Food: {1}     Round {2} / {3}',
     'えさ {n}こ　　{n} / {n}もんめ': 'Food: {1}     Puzzle {2} / {3}',
     'ためした かず {n}　　{n} / {n}かいめ': 'Tries: {1}     Round {2} / {3}',
