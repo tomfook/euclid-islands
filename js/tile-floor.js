@@ -29,6 +29,7 @@
   const IDLE = 5; // まだ1つも置いていないとき、これだけ触らないと、おてほんの手が出る
   const DEMO = 2.4; // おてほん1回の時間
   const OUT_AT = 3; // 題名へ進む矢印が出るまで（カニのなわばりのおまけ・夕日のトーテムのまつりと同じ）
+  const HINT = 'すきな ところに ならべて みよう';
   const PAST = 300; // 「もどす」で もどれる手の数
 
   // 盆での向き（度）と、大きさ（盆の1ますに対する、辺の長さ）
@@ -93,6 +94,9 @@
     function rest(s) { const t = slotOf(s); return { x: t.x, y: t.y - t.size * 0.13 }; }
     function icon(s) { return slotOf(s).size * ICON[s]; }
     function outButton() { return o.sideways() ? { x: view.left / 2 - 2, y: view.h - 162, r: 27 } : { x: view.w - 40, y: 38, r: 27 }; }
+    // 説明の札。せまい画面では、右上の矢印にかからないように左へ寄せる（矢印が出る前から。出たときに札が動かないように）
+    function hintW() { return o.sideways() ? view.w - view.right : view.w; }
+    function hintRight() { return o.sideways() ? undefined : outButton().x - outButton().r - 6; }
     function outReady(now) { return now - S.at > OUT_AT; }
 
     // ---- 遊び ----
@@ -323,7 +327,7 @@
         gemAt(t.n, c, REST[t.n] * RAD, icon(t.n), now, d && !d.tile && d.s === t.n ? 0.3 : 1);
       });
       pics.textButton(ctx, o.undoButton(), 'もどす', S.past.length > 0);
-      pics.hint(ctx, o.sideways() ? view.w - view.right : view.w, 'すきな ところに ならべて みよう');
+      pics.hint(ctx, hintW(), HINT, undefined, hintRight());
       drawOut(now);
       if (S.fly && S.fly.red) drawFly(now);
       if (S.gone) {
@@ -371,7 +375,7 @@
     return {
       NEAR: NEAR, state: S, keep: keep, enter: enter, scale: scale, tick: tick, down: down, move: move, up: up, cancel: cancel, drawFloor: drawFloor, drawOver: drawOver,
       // 動作確認用
-      at: at, places: places, outButton: outButton, outReady: outReady,
+      at: at, places: places, outButton: outButton, outReady: outReady, hintBox: function (ctx) { return pics.hintBox(ctx, hintW(), HINT, hintRight()); },
     };
   }
 

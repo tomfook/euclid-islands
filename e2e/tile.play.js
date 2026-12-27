@@ -182,7 +182,7 @@ run(async (browser) => {
     const look = () => page.evaluate(() => {
       const d = Euclid.current.debug, b = d.build, S = b.state, v = d.view;
       return { title: d.state.title, mode: d.state.mode, tiles: S.tiles.map((t) => ({ s: t.s, v: t.v, d: t.d, c: t.c, r: t.r })), pegs: Object.keys(S.pegs).sort(), past: S.past.length, red: !!(S.fly && S.fly.red), fly: !!S.fly, demo: !!S.demo, to: S.drag && S.drag.to ? { over: S.drag.to.over } : null,
-        slots: d.traySlots(), undo: d.undoButton(), out: b.outButton(), ready: b.outReady(performance.now() / 1000), scale: v.scale, texts: window.__texts || [], view: { w: v.w, h: v.h, left: v.left, right: v.right, top: v.top, band: v.band, trayH: v.trayH } };
+        slots: d.traySlots(), undo: d.undoButton(), out: b.outButton(), plate: b.hintBox(document.createElement('canvas').getContext('2d')), ready: b.outReady(performance.now() / 1000), scale: v.scale, texts: window.__texts || [], view: { w: v.w, h: v.h, left: v.left, right: v.right, top: v.top, band: v.band, trayH: v.trayH } };
     });
     const wait = async (pred, ms = 3000) => { const end = Date.now() + ms; let x = await look(); while (!pred(x) && Date.now() < end) { await sleep(30); x = await look(); } return x; };
     const same = (x) => JSON.stringify(x.tiles.map((t) => t.v));
@@ -198,7 +198,19 @@ run(async (browser) => {
     assert(x.texts.includes(say('すきな ところに ならべて みよう')), '「すきな ところに ならべて みよう」');
     assert(x.slots.length === 6 && x.slots.every((s, i) => s.size >= 48 && s.x - s.size / 2 >= 0 && s.x + s.size / 2 <= x.view.w && s.y + s.size / 2 <= x.view.h && x.slots.every((t, j) => j <= i || Math.abs(s.x - t.x) >= s.size - 1e-6 || Math.abs(s.y - t.y) >= s.size - 1e-6)), `盆の6つの宝石は、画面の中で、重ならない（大きさ ${Math.round(x.slots[0].size)}）`);
     assert([x.undo, x.out].every((b) => b.x - b.r >= 0 && b.x + b.r <= x.view.w && b.y - b.r >= 0 && b.y + b.r <= x.view.h && x.slots.every((s) => Math.abs(b.x - s.x) >= b.r + s.size / 2 || Math.abs(b.y - s.y) >= b.r + s.size / 2)), 'ボタンは、画面の中で、宝石箱にかからない');
+    const plateOk = (y) => { const l = y.plate.x - y.plate.w / 2, r = l + y.plate.w; return l >= 0 && r <= y.view.w && (r <= y.out.x - y.out.r || 57 + 17 <= y.out.y - y.out.r) && y.plate.fs >= 14; }; // 札の高さは、まんなかから17まで
+    assert(plateOk(x), `説明の札は、画面の中で、矢印にかからず、字も小さすぎない（${x.plate.fs.toFixed(1)}px）`);
     await shot('b-start');
+    // せまいスマホの幅でも（宝石箱の1ますが小さくなるので、通しではなく、ここだけ幅を変えて見る）
+    if (mode === 'touch') {
+      const full = page.viewport();
+      await page.setViewport({ ...full, width: 360, height: 640 });
+      x = await wait((y) => y.view.w === 360);
+      assert(x.view.w === 360 && plateOk(x), `幅360でも、説明の札は矢印にかからない（あき ${(x.out.x - x.out.r - x.plate.x - x.plate.w / 2).toFixed(1)}）`);
+      await page.setViewport(full);
+      x = await wait((y) => y.view.w === size[0]);
+      await sleep(300);
+    }
     x = await wait((y) => y.demo, 8000);
     assert(x.demo, '触らないでいると、おてほんの手が出る');
     await sleep(1100); await shot('b-demo');

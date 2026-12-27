@@ -570,25 +570,36 @@
   // ---- 説明・しるし・ボタン ----
 
   // 上の説明の文。tone: undefined / 'good'（うまった・できた）/ 'no'（この ままでは できない）
-  function hint(ctx, w, text, tone) {
+  // right: 札の右はしの限り（省くと、画面のはばだけで決める）。まんなかに置いてこえるときは、左へ寄せる
+  function hint(ctx, w, text, tone, right) {
     if (!text) return;
+    const b = hintBox(ctx, w, text, right), fs = b.fs;
+    text = Euclid.lang.say(text);
+    ctx.save();
+    ctx.font = '800 ' + fs + 'px ' + FONT;
+    art.wood(ctx, b.x, 57, b.w, Math.max(26, fs * 1.62), { lineWidth: 3, line: tone === 'good' ? '#3f9a5c' : tone === 'no' ? '#cf7a2a' : undefined });
+    ctx.fillStyle = tone === 'good' ? '#1c7040' : tone === 'no' ? '#a34c0c' : '#5a3d1c';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, b.x, 57 + fs * 0.05);
+    ctx.restore();
+  }
+  // 説明の札の、まんなかの x・はば・字の大きさ
+  function hintBox(ctx, w, text, right) {
     text = Euclid.lang.say(text);
     let fs = clamp(w * 0.034, 15, 21);
     ctx.save();
     ctx.font = '800 ' + fs + 'px ' + FONT;
     let tw = ctx.measureText(text).width;
-    const room = w - 20 - fs * 1.4;
-    if (tw > room) { // 長い文は、画面のはばにおさまる大きさにする
+    const room = Math.min(w - 20 - fs * 1.4, right === undefined ? Infinity : right - 8 - fs * 1.5);
+    if (tw > room) { // 長い文は、おさまる大きさにする
       fs = Math.max(1, fs * room / tw);
       ctx.font = '800 ' + fs + 'px ' + FONT;
       tw = ctx.measureText(text).width;
     }
-    art.wood(ctx, w / 2, 57, tw + fs * 1.5, Math.max(26, fs * 1.62), { lineWidth: 3, line: tone === 'good' ? '#3f9a5c' : tone === 'no' ? '#cf7a2a' : undefined });
-    ctx.fillStyle = tone === 'good' ? '#1c7040' : tone === 'no' ? '#a34c0c' : '#5a3d1c';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, w / 2, 57 + fs * 0.05);
     ctx.restore();
+    const bw = tw + fs * 1.5;
+    return { x: right === undefined ? w / 2 : Math.min(w / 2, right - bw / 2), w: bw, fs: fs };
   }
 
   function star(ctx, r, line) {
@@ -714,6 +725,6 @@
   Euclid.tileArt = {
     drawGem: drawGem, drawCut: drawCut, drawGlint: drawGlint, iconPoints: iconPoints, drawStud: drawStud, spark: spark,
     hall: hall, sidePillar: sidePillar, pillarSheet: pillarSheet, torchFire: torchFire, titleHall: titleHall, titlePlan: titlePlan, titleTorch: titleTorch,
-    jewelBox: jewelBox, hint: hint, star: star, marks: marks, faceDots: faceDots, count: count, niche: niche, nicheRing: nicheRing, textButton: textButton, playButton: playButton, title: title,
+    jewelBox: jewelBox, hint: hint, hintBox: hintBox, star: star, marks: marks, faceDots: faceDots, count: count, niche: niche, nicheRing: nicheRing, textButton: textButton, playButton: playButton, title: title,
   };
 })(typeof self !== 'undefined' ? self : this);
