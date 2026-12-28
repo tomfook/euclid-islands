@@ -9,7 +9,7 @@
 //     正しい点だけ、すきまなく1枚の正方形になる（ふちが光り、ぬい目が出る）。外れの点でも最後まで回して、
 //     かけらの先が合わないのを見せる。「もどす」で選び直す
 //   面2「たりない ぬの」: 浜に決まった布が1まい、船に帆のわく（ます目つき）。ものほしロープの4まいから1まい選ぶ。
-//     はさみで切って組み、できた正方形をまっすぐ起こして帆のわくに当てる（ぴったり・まわりがあく・はみ出す）
+//     はさみで切って組み、できた正方形をまっすぐ起こして帆のわくに当てる（ぴったり・まわりがあく・はみ出す。あいた所は赤くなる）
 //   面3「ほばしらを たてる」: 2本の棒の外がわに布（青・オレンジ）、ロープの外がわに帆のわく。ほばしらの先をつまんで回すと、
 //     ロープの長さが整数になる所で止まり、帆のわくの大きさが変わる。はさみで切ると、布が棒からはずれて浜で組まれ、
 //     帆のわくに当てる。ぴったりなら、沖の船へ飛んで帆げたに張られる
@@ -293,11 +293,13 @@
     }
 
     // 帆のわくのふち（布の上に重ねる）と、その下のます目
-    function screenFrame(front) {
+    // gap: 足りない布の1辺（ます）。わくのあいた所を、赤くぬる
+    function screenFrame(front, gap) {
       setScreen();
       ctx.save();
       ctx.translate(g.fcx - g.FS / 2, g.fy);
       ctx.scale(g.u, g.u);
+      if (gap) pics.sailGap(ctx, state.round.c, gap);
       pics.sailFrame(ctx, state.round.c, g.u, front);
       ctx.restore();
     }
@@ -521,7 +523,7 @@
       else if (ph === 'back') hk = 1 - ease(e / (BACK * 0.55));
       const done = ph === 'result' && fit() === 0;
       assembly(r.a, state.sel, state.sel, k[0], k[1], hk > 0 ? pose2(hk) : null, done);
-      screenFrame(true);
+      screenFrame(true, ph === 'result' && fit() < 0 ? Math.hypot(r.a, state.sel) : 0); // すきまが細いと、ぴったりに見えるので色をつける
       if (done) celebrate(pose2(1).C, r.c, e);
     }
 

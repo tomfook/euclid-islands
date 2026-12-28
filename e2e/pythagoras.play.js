@@ -141,6 +141,16 @@ run(async (browser) => {
           st = await until((s) => s.phase === 'result');
           assert(st.phase === 'result' && st.stars[round] === null, `面${face + 1}-${round + 1}: 外れでも最後まで動かして、結果を見せる`);
           await sleep(500);
+          if (face === 1) {
+            // わくの下のはしの少し上（足りなければすきま、はみ出せば布）。帆柱をよける
+            const c = await page.evaluate(() => {
+              const d = Euclid.current.debug, g = d.geom(), k = d.view.dpr;
+              const gap = Math.max(0, g.FS - Math.hypot(d.state.round.a, d.state.sel) * g.u);
+              return Array.from(document.getElementById('stage').getContext('2d').getImageData(Math.round((g.fcx - g.FS * 0.3) * k), Math.round((g.fy + g.FS - (gap ? gap / 2 : 6)) * k), 1, 1).data);
+            });
+            const isRed = c[0] > 180 && c[1] < 125 && c[2] < 135;
+            assert(isRed === (side < 0), `面2-${round + 1}: 足りないときだけ、帆のわくのすきまが赤い（${c.slice(0, 3)}）`);
+          }
           await shot(shotName);
           st = await until((s) => s.resultButton === 'back');
           await tap(st.button);

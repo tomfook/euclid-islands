@@ -197,6 +197,14 @@
     ctx.setLineDash([]);
     [[0, 0], [n, 0], [0, n], [n, n]].forEach(function (p) { art.disc(ctx, p[0], p[1], 5 / px, '#6a4120'); art.disc(ctx, p[0], p[1], 2.8 / px, '#ffd766'); });
   }
+  // 帆のわく（n ます）のうち、上のふちにそろえた1辺 side の布がとどかない所を、赤くぬる。わくのますは、すけて見える
+  function sailGap(ctx, n, side) {
+    ctx.beginPath();
+    ctx.rect(0, 0, n, n);
+    ctx.rect((n - side) / 2, 0, side, side);
+    ctx.fillStyle = 'rgba(232, 48, 58, 0.78)';
+    ctx.fill('evenodd');
+  }
 
   // ---- 木とロープ ----
 
@@ -472,7 +480,7 @@
 
   Euclid.pythagorasArt = {
     BLUE: BLUE, ORANGE: ORANGE, CONFETTI: ['#ff6f91', '#ffd35a', '#7fd08a', '#c79aea', '#ffffff'],
-    scene: scene, water: water, cloth: cloth, sewn: sewn, sailFrame: sailFrame, pole: pole, ropeLine: ropeLine, joint: joint,
+    scene: scene, water: water, cloth: cloth, sewn: sewn, sailFrame: sailFrame, sailGap: sailGap, pole: pole, ropeLine: ropeLine, joint: joint,
     boat: boat, bigBoat: bigBoat, wind: wind, tick: tick, knob: knob, track: track, stop: stop, cutLines: cutLines, question: question,
     button: button, marks: marks, small: small,
   };
