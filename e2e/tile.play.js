@@ -179,6 +179,9 @@ run(async (browser) => {
   // 10こめのあとの「クリア！」。つづきで遊ぶか、終わるかをえらべる
   const clearScreen = async (name) => {
     const st = await until((s) => s.nextReady && s.all, 9000);
+    await tap(await page.evaluate(() => Euclid.current.debug.clearPlan().out));
+    const early = await snap();
+    assert(!early.title && early.all, '「クリア！」が出た直後は、まだ見えていない「おわる」を押しても、題名へもどらない');
     await sleep(1100);
     const texts = (await snap()).texts, p = await page.evaluate(() => Euclid.current.debug.clearPlan());
     assert(st.all && ['クリア！', 'ゆかで あそぶ', 'おわる'].every((t) => texts.includes(say(t))), '10こめのあと、「クリア！」と、「ゆかで あそぶ」「おわる」が出る');

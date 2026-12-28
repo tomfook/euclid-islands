@@ -69,6 +69,7 @@
   const OVER_BACK = 0.3; // かさなった石が盆へ帰る時間
   const REMOVE = 0.2; // 石を外す時間
   const RESULT_SHOW = 1.1; // 結果を見せてから、次へのボタンが出るまで
+  const CLEAR_READY = 0.95; // 「クリア！」が出はじめてから、2つのボタンが出そろって、押せるようになるまで（drawNext の動きに合わせる）
   const AUTO_GAP = 0.3; // 「こたえ」で、石を自動で置くあいだの間
   const ZOOM = 0.9; // 面2: 画面が引く時間
   const SPREAD = 2.6; // 面2: 石が広がりきるまでの時間
@@ -351,6 +352,9 @@
       const b = pair(view.h - view.band / 2 - 4, Math.min(210, view.w * 0.44), geo.clamp(view.band * 0.42, 46, 58));
       return { x: x, w: w, y: mid - F * 1.05, h: F * 2.1, cy: mid, F: F, play: b.play, out: b.out };
     }
+
+    // 見えていないボタンを、連打で押してしまわないように、出そろうまで押せない
+    function clearReady() { return nextReady() && now - state.result.at > RESULT_SHOW + CLEAR_READY; }
 
     function inWide(sp, b) { return Math.abs(sp.x - b.x) <= b.w / 2 + 6 && Math.abs(sp.y - b.y) <= b.h / 2 + 8; }
 
@@ -638,7 +642,8 @@
         return;
       }
       if (state.result) {
-        if (nextReady() && state.result.all) { // もう攻略した。つづきで遊ぶか、終わるかをえらぶ（D40）
+        if (state.result.all) { // もう攻略した。つづきで遊ぶか、終わるかをえらぶ（D40）
+          if (!clearReady()) return;
           if (inWide(sp, clearPlan().play)) state.meltAt = now; // もようが消えたら、つづきへ（tick）
           else if (inWide(sp, clearPlan().out)) showTitle();
         } else if (nextReady() && hit(sp, nextButton(), 14)) goNext();
