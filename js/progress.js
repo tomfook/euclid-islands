@@ -21,7 +21,7 @@
   const KEY = 'euclid-islands:cleared';
   const PERFECT = 'euclid-islands:perfect'; // 通しで全部の星を取ったゲーム（key の列）
   const DOORS = 'euclid-islands:doors-seen'; // 開く動きを見せた、ボスのとびら（key の列）
-  const ENDING = 'euclid-islands:ending-seen'; // エンディングの、見せた所（'ship': 地図に船が来た、'sail': 夜明けまで見た）
+  const ENDING = 'euclid-islands:ending-seen'; // エンディングの、見せた所（'ship': 地図に船が来た、'sail': 夜明けまで見た、'gold': 金の船出を見始めた）
 
   const MUTE = 'euclid-islands:muted'; // エンディングの音を消しているか（'1' なら消す）。設定なので、記録を消しても残す
 

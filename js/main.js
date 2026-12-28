@@ -25,7 +25,7 @@
 //   - 記録を消すボタンは、地図で、攻略が1つでもあるときだけ出す。確かめる画面を通してから消す
 //   - ボスのとびらが開く動きは、開いているのに、まだ見せていないボスだけ、地図を開いたときに1回見せる（見せたことも記録に残す。
 //     記録を消すと、これも消える）
-//   - 11本を全部攻略すると、地図にエンディングの船が来る。来る動きを見せたこと（'ship'）と、夜明けまで見たこと（'sail'）も記録に残す
+//   - 11本を全部攻略すると、地図にエンディングの船が来る。来る動きを見せたこと（'ship'）・夜明けまで見たこと（'sail'）・金の船出を見始めたこと（'gold'。数えるためだけ）も記録に残す
 //   - 11本とも特別なはたになると、見おわったあとの船とエンディングが金になる（ending-data.js の golden）
 //
 // 遊ばれた回数（js/tally.js）: ゲームは、地図から入ったときだけ数える。攻略は、記録に書く前に、はじめてかを見る
@@ -150,6 +150,7 @@
     const ending = root.Euclid.games.ending;
     const fresh = fromMap && progress.endingSeen().indexOf('sail') < 0; // まだ夜明けまで見ていない
     if (fresh) tally.count('ending/start');
+    if (fromMap && root.Euclid.endingData.golden(progress.perfects()) && progress.endingSeen().indexOf('gold') < 0) { progress.seeEnding('gold'); tally.count('ending/gold'); }
     const opts = fromMap
       ? { still: root.Euclid.current.still(), perfect: progress.perfects(), again: !fresh, onSeen: function () {
         if (progress.endingSeen().indexOf('sail') < 0) tally.count('ending/sail');
