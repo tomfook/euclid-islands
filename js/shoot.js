@@ -302,8 +302,8 @@
         drawNearZone();
         L.lights(state.cfg).forEach(function (l) { drawLighthouse(l, state.fit); });
         near.forEach(drawNearFloat);
-        state.floats.forEach(drawBuoy);
         drawBoat(state.boat, mid);
+        state.floats.forEach(drawBuoy); // 船の上にかく（うきは船の場所に置くので、下だと、置いたうきがかくれる）
         near.forEach(drawNearBubble);
         drawBuoyCounter();
         pics.label(ctx, view.w / 2, 23, 'れんしゅう');

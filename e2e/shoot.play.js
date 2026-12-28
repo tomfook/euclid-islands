@@ -136,6 +136,12 @@ run(async (browser) => {
     st = await snap();
     assert(st.floats.length === 1 && Math.abs(L.offRing(cfg, st.floats[0])) < 1e-9, '放すと、輪の上に うきが置かれる');
     await sleep(400);
+    // 船の上に、うきの赤い所が見える（船の下にかくれると、木の色になる）
+    const red = await page.evaluate(() => {
+      const d = Euclid.current.debug, f = d.toScreen(d.state.floats[0]), r = 0.42 * d.geom().u, k = d.view.dpr;
+      return Array.from(document.getElementById('stage').getContext('2d').getImageData(Math.round((f.x + r * 0.25) * k), Math.round((f.y - r * 0.65) * k), 1, 1).data);
+    });
+    assert(red[0] > 150 && red[1] < 120 && red[2] < 120, `置いたうきが、船にかくれずに見える（${red.slice(0, 3)}）`);
     await shot('practice-float1');
 
     // 1つめのすぐそばでは置けない
