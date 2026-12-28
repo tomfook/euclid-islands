@@ -176,13 +176,27 @@ run(async (browser) => {
     return st;
   };
 
+  // 10こめのあとの「クリア！」。つづきで遊ぶか、終わるかをえらべる
+  const clearScreen = async (name) => {
+    const st = await until((s) => s.nextReady && s.all, 9000);
+    await sleep(1100);
+    const texts = (await snap()).texts, p = await page.evaluate(() => Euclid.current.debug.clearPlan());
+    assert(st.all && ['クリア！', 'ゆかで あそぶ', 'おわる'].every((t) => texts.includes(say(t))), '10こめのあと、「クリア！」と、「ゆかで あそぶ」「おわる」が出る');
+    assert([p.play, p.out].every((b) => b.x - b.w / 2 >= 0 && b.x + b.w / 2 <= st.view.w && b.y - b.h / 2 >= 0 && b.y + b.h / 2 <= st.view.h && b.h >= 44) && p.play.x + p.play.w / 2 < p.out.x - p.out.w / 2 && p.h <= st.view.h - st.view.top - st.view.band - st.view.trayH, '2つのボタンは、画面の中で重ならない。帯は床の中におさまる');
+    assert((await page.evaluate(() => Euclid.lastClear)) === 'tile', 'えらぶ前に、もう攻略になっている');
+    await shot('clear' + name);
+    await tap({ x: st.view.w / 2, y: st.view.top + 8 });
+    assert((await snap()).all, 'ボタンのほかをさわっても、進まない');
+    return p;
+  };
+
   // ===== 面2のつづき: ゆかを つくろう =====
   const floorPlay = async () => {
     const F = require('../js/tile-floor-levels.js');
     const look = () => page.evaluate(() => {
       const d = Euclid.current.debug, b = d.build, S = b.state, v = d.view;
       return { title: d.state.title, mode: d.state.mode, tiles: S.tiles.map((t) => ({ s: t.s, v: t.v, d: t.d, c: t.c, r: t.r })), pegs: Object.keys(S.pegs).sort(), past: S.past.length, red: !!(S.fly && S.fly.red), fly: !!S.fly, demo: !!S.demo, to: S.drag && S.drag.to ? { over: S.drag.to.over } : null,
-        slots: d.traySlots(), undo: d.undoButton(), out: b.outButton(), plate: b.hintBox(document.createElement('canvas').getContext('2d')), ready: b.outReady(performance.now() / 1000), scale: v.scale, texts: window.__texts || [], view: { w: v.w, h: v.h, left: v.left, right: v.right, top: v.top, band: v.band, trayH: v.trayH } };
+        slots: d.traySlots(), undo: d.undoButton(), out: b.outButton(), plate: b.hintBox(document.createElement('canvas').getContext('2d')), scale: v.scale, texts: window.__texts || [], view: { w: v.w, h: v.h, left: v.left, right: v.right, top: v.top, band: v.band, trayH: v.trayH } };
     });
     const wait = async (pred, ms = 3000) => { const end = Date.now() + ms; let x = await look(); while (!pred(x) && Date.now() < end) { await sleep(30); x = await look(); } return x; };
     const same = (x) => JSON.stringify(x.tiles.map((t) => t.v));
@@ -195,18 +209,21 @@ run(async (browser) => {
     assert(x.mode === 'build' && x.tiles.length >= 3 && x.pegs.join() === '0,0,0,0', `くいのまわりの宝石（${x.tiles.length}）だけが残って、「ゆかを つくろう」が始まる`);
     await sleep(900); // 近づく動きが終わるまで
     x = await look();
-    assert(x.texts.includes(say('すきな ところに ならべて みよう')), '「すきな ところに ならべて みよう」');
+    assert(x.texts.includes(say('クリア！ すきなだけ あそんでね')), '「クリア！ すきなだけ あそんでね」');
     assert(x.slots.length === 6 && x.slots.every((s, i) => s.size >= 48 && s.x - s.size / 2 >= 0 && s.x + s.size / 2 <= x.view.w && s.y + s.size / 2 <= x.view.h && x.slots.every((t, j) => j <= i || Math.abs(s.x - t.x) >= s.size - 1e-6 || Math.abs(s.y - t.y) >= s.size - 1e-6)), `盆の6つの宝石は、画面の中で、重ならない（大きさ ${Math.round(x.slots[0].size)}）`);
-    assert([x.undo, x.out].every((b) => b.x - b.r >= 0 && b.x + b.r <= x.view.w && b.y - b.r >= 0 && b.y + b.r <= x.view.h && x.slots.every((s) => Math.abs(b.x - s.x) >= b.r + s.size / 2 || Math.abs(b.y - s.y) >= b.r + s.size / 2)), 'ボタンは、画面の中で、宝石箱にかからない');
-    const plateOk = (y) => { const l = y.plate.x - y.plate.w / 2, r = l + y.plate.w; return l >= 0 && r <= y.view.w && (r <= y.out.x - y.out.r || 57 + 17 <= y.out.y - y.out.r) && y.plate.fs >= 14; }; // 札の高さは、まんなかから17まで
-    assert(plateOk(x), `説明の札は、画面の中で、矢印にかからず、字も小さすぎない（${x.plate.fs.toFixed(1)}px）`);
+    const layoutOk = (y) => {
+      const u = y.undo, b = y.out, box = (q, w, h) => ({ l: q.x - w / 2, r: q.x + w / 2, t: q.y - h / 2, b: q.y + h / 2 });
+      const list = [box(u, u.r * 2, u.r * 2), box(b, b.w, b.h), { l: y.plate.x - y.plate.w / 2, r: y.plate.x + y.plate.w / 2, t: 40, b: 74 }].concat(y.slots.map((q) => box(q, q.size, q.size)));
+      return list.every((p, i) => p.l >= 0 && p.r <= y.view.w && p.t >= 0 && p.b <= y.view.h && list.every((q, j) => j <= i || p.r <= q.l + 1e-6 || q.r <= p.l + 1e-6 || p.b <= q.t + 1e-6 || q.b <= p.t + 1e-6)) && y.plate.fs >= 14;
+    };
+    assert(layoutOk(x) && x.texts.includes(say('おわる')), `「おわる」が、はじめから出ている。札・ボタン・宝石箱は、画面の中で重ならない（札の字 ${x.plate.fs.toFixed(1)}px）`);
     await shot('b-start');
     // せまいスマホの幅でも（宝石箱の1ますが小さくなるので、通しではなく、ここだけ幅を変えて見る）
     if (mode === 'touch') {
       const full = page.viewport();
       await page.setViewport({ ...full, width: 360, height: 640 });
       x = await wait((y) => y.view.w === 360);
-      assert(x.view.w === 360 && plateOk(x), `幅360でも、説明の札は矢印にかからない（あき ${(x.out.x - x.out.r - x.plate.x - x.plate.w / 2).toFixed(1)}）`);
+      assert(x.view.w === 360 && layoutOk(x), '幅360でも、札・ボタン・宝石箱は重ならない');
       await page.setViewport(full);
       x = await wait((y) => y.view.w === size[0]);
       await sleep(300);
@@ -284,10 +301,9 @@ run(async (browser) => {
     await tap(x.slots[0]);
     assert(same(await look()) === was, '盆をタップしただけでは、置かれない');
 
-    x = await wait((y) => y.ready, 4000);
-    await tap(x.out);
+    await tap((await look()).out);
     x = await wait((y) => y.title);
-    assert(x.title, '右上の矢印で、題名へもどる');
+    assert(x.title, '「おわる」で、題名へもどる');
   };
 
   try {
@@ -471,7 +487,7 @@ run(async (browser) => {
     assert(turns3.size >= 3, `面2: 石の向きは並べるたびにちがう（${[...turns3].join(',')}）`);
     if (mode === 'mouse') {
       assert(st.found === 10 && st.all && st.texts.includes(say('ぜんぶ みつけた！')), '10こ見つけると「ぜんぶ みつけた！」');
-      await next();
+      await tap((await clearScreen('')).play);
       await sleep(650); await shot('b-melt');
       await floorPlay();
       assert((await page.evaluate(() => Euclid.lastClear)) === 'tile', '攻略は、10こめで決まったまま');
@@ -488,14 +504,25 @@ run(async (browser) => {
       await next();
       st = await until((s) => s.canPlace && s.added.length === 0);
       assert(!st.title && st.found === seenKeys.size, 'ぜんぶ見つけるまで、続けて並べられる。見つけた数は残る');
-      // 「ゆかを つくろう」を、直接開いて遊ぶ
-      await page.goto(URL + '&face=3');
-      await sleep(700);
-      await page.evaluate(() => { window.__cancels = 0; document.getElementById('stage').addEventListener('pointercancel', () => window.__cancels++);
+      const open = async (face) => {
+        await page.goto(URL + '&face=' + face);
+        await sleep(700);
+        await page.evaluate(() => { window.__cancels = 0; document.getElementById('stage').addEventListener('pointercancel', () => window.__cancels++);
         const P = CanvasRenderingContext2D.prototype, fill = P.fillText; let cur = [];
         P.fillText = function (t) { cur.push(t); return fill.apply(this, arguments); };
         const loop = () => { if (cur.length) { window.__texts = cur; cur = []; } requestAnimationFrame(loop); }; requestAnimationFrame(loop); });
-      await tap((await snap()).titleButton);
+        await tap((await snap()).titleButton);
+      };
+      // 9こ見つけたところから、10こめを見つけて「おわる」（つづきを遊ばずに終われる）
+      await open(2);
+      await until((s) => s.canPlace);
+      await page.evaluate(() => { const d = Euclid.current.debug; d.ways.forEach((w) => { if (w.key !== '6.6.6') d.state.found[w.key] = true; }); });
+      for (const n of [6, 6, 6]) { await add(n); await settle(); }
+      await tap((await clearScreen('')).out);
+      st = await until((s) => s.title);
+      assert(st.title, '「おわる」で、つづきを遊ばずに題名へもどる');
+      // 「ゆかを つくろう」を、直接開いて遊ぶ
+      await open(3);
       await floorPlay();
     }
     const cancels = (await snap()).cancels;
