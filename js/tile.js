@@ -26,7 +26,8 @@
 //      10こ見つけると終わり。途中でやめるボタンはない（「おわる」は押しまちがえるので、なくした。
 //      やめるときは、地図から入ったときに出る左上の「ちず」）
 //
-// 面2のつづき（「ゆかを つくろう」。state.mode === 'build'）: 10こめのあと「つぎへ」を押すと、もようが外がわから消えて、
+// 面2のつづき（「ゆかを つくろう」。state.mode === 'build'）: 10こめで「クリア！」と出て、「ゆかで あそぶ」か「おわる」をえらぶ（D40）。
+//   「ゆかで あそぶ」なら、もようが外がわから消えて、
 //   くいのまわりの宝石だけが残る。そこへ、好きな宝石を、好きな辺にくっつけていく。中身は js/tile-floor.js、計算は js/tile-floor-levels.js
 //
 // 1しゅるいの石を順にはめる面は、はじめにあったが、なくした（D27）。
@@ -68,6 +69,7 @@
   const OVER_BACK = 0.3; // かさなった石が盆へ帰る時間
   const REMOVE = 0.2; // 石を外す時間
   const RESULT_SHOW = 1.1; // 結果を見せてから、次へのボタンが出るまで
+  const CLEAR_READY = 0.95; // 「クリア！」が出はじめてから、2つのボタンが出そろって、押せるようになるまで（drawNext の動きに合わせる）
   const AUTO_GAP = 0.3; // 「こたえ」で、石を自動で置くあいだの間
   const ZOOM = 0.9; // 面2: 画面が引く時間
   const SPREAD = 2.6; // 面2: 石が広がりきるまでの時間
@@ -340,6 +342,22 @@
       return { x: view.w / 2, y: view.h - view.band / 2 - 4, r: geo.clamp(view.band * 0.3, 32, 46) };
     }
 
+    // 10こめを見つけたあとの「クリア！」の帯と、2つのボタン（play: ゆかで あそぶ、out: おわる）。
+    // スマホの横向きでは、わきにボタンを置く所が無いので、帯の中に入れる
+    function clearPlan() {
+      const x = view.left, w = view.w - view.left - view.right, high = view.h - view.top - view.band - view.trayH, mid = view.top + high / 2, cx = x + w / 2;
+      const pair = function (y, bw, bh) { return { play: { x: cx - bw / 2 - 8, y: y, w: bw, h: bh }, out: { x: cx + bw / 2 + 8, y: y, w: bw, h: bh } }; };
+      const F = Math.min(w * 0.13, high * 0.24, 104);
+      if (sideways()) { const b = pair(mid + F * 1.35, Math.min(170, w * 0.36), 48); return { x: x, w: w, y: mid - F * 1.45, h: F * 3.4, cy: mid - F * 0.45, F: F, play: b.play, out: b.out }; }
+      const b = pair(view.h - view.band / 2 - 4, Math.min(210, view.w * 0.44), geo.clamp(view.band * 0.42, 46, 58));
+      return { x: x, w: w, y: mid - F * 1.05, h: F * 2.1, cy: mid, F: F, play: b.play, out: b.out };
+    }
+
+    // 見えていないボタンを、連打で押してしまわないように、出そろうまで押せない
+    function clearReady() { return nextReady() && now - state.result.at > RESULT_SHOW + CLEAR_READY; }
+
+    function inWide(sp, b) { return Math.abs(sp.x - b.x) <= b.w / 2 + 6 && Math.abs(sp.y - b.y) <= b.h / 2 + 8; }
+
     function titleButton() {
       return { x: view.w / 2, y: view.h * 0.72, r: geo.clamp(view.h * 0.062, 36, 54) };
     }
@@ -473,8 +491,7 @@
         startRound(state.roundIndex + 1);
         return;
       }
-      if (state.face + 1 < levels.DEFS.length) startFace(state.face + 1);
-      else state.meltAt = now; // もようが消えたら、つづきへ（tick）
+      startFace(state.face + 1);
     }
 
     function showTitle() {
@@ -625,7 +642,11 @@
         return;
       }
       if (state.result) {
-        if (nextReady() && hit(sp, nextButton(), 14)) goNext();
+        if (state.result.all) { // もう攻略した。つづきで遊ぶか、終わるかをえらぶ（D40）
+          if (!clearReady()) return;
+          if (inWide(sp, clearPlan().play)) state.meltAt = now; // もようが消えたら、つづきへ（tick）
+          else if (inWide(sp, clearPlan().out)) showTitle();
+        } else if (nextReady() && hit(sp, nextButton(), 14)) goNext();
         return;
       }
       if (canUndo() && hit(sp, undoButton())) {
@@ -1032,6 +1053,13 @@
 
     function drawNext() {
       if (!nextReady()) return;
+      if (state.result.all) {
+        const p = clearPlan(), t = now - state.result.at - RESULT_SHOW;
+        pics.cleared(ctx, p, run, t);
+        pics.wideButton(ctx, p.play, 'ゆかで あそぶ', false, easeOutBack((t - 0.45) / 0.4));
+        pics.wideButton(ctx, p.out, 'おわる', true, easeOutBack((t - 0.55) / 0.4));
+        return;
+      }
       const b = nextButton();
       pics.playButton(ctx, b, easeOutBack((now - state.result.at - RESULT_SHOW) / 0.4) * (1 + 0.05 * Math.sin(now * 4)));
     }
@@ -1211,6 +1239,7 @@
         gallery: gallery,
         demoTarget: demoTarget,
         build: build,
+        clearPlan: clearPlan,
       },
     };
   }

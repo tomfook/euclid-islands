@@ -2,7 +2,7 @@
 //
 // 遊びの流れ: 10こめのもようが外がわから消えて、くいのまわりの宝石だけが残る。盆の宝石を、好きな辺へ運んでくっつける。
 //   ぐるりがぴったりうまったかどに、金のくいが光ってつく。置いた宝石もつかんで動かせる。盆へ運べば片づく。「もどす」で1手もどる。
-//   勝ち負けも星も無い（攻略は、10こめを見つけたときに決まっている）。3秒たつと、題名へ進む矢印と、星の合計が出る
+//   勝ち負けも星も無い（攻略は、10こめを見つけたときに決まっている）。やめたくなったら「おわる」で題名へ（はじめから出しておく）
 //
 // 誤った理解を招かないための決まり（くずさないこと）:
 //   - 置ける所・かさなり・うまったかは、js/tile-floor-levels.js が整数で決める。絵に合わせて寄せない
@@ -28,8 +28,7 @@
   const HOME = 0.3; // かさなった宝石が帰る時間（面1・2と同じ）
   const IDLE = 5; // まだ1つも置いていないとき、これだけ触らないと、おてほんの手が出る
   const DEMO = 2.4; // おてほん1回の時間
-  const OUT_AT = 3; // 題名へ進む矢印が出るまで（カニのなわばりのおまけ・夕日のトーテムのまつりと同じ）
-  const HINT = 'すきな ところに ならべて みよう';
+  const HINT = 'クリア！ すきなだけ あそんでね'; // もう終わっていて、やらなくてもよいと分かるように言う（「〜してみよう」は、次の問題に聞こえる。D40）
   const PAST = 300; // 「もどす」で もどれる手の数
 
   // 盆での向き（度）と、大きさ（盆の1ますに対する、辺の長さ）
@@ -93,11 +92,12 @@
     function slotOf(s) { return o.slots().filter(function (t) { return t.n === s; })[0]; }
     function rest(s) { const t = slotOf(s); return { x: t.x, y: t.y - t.size * 0.13 }; }
     function icon(s) { return slotOf(s).size * ICON[s]; }
-    function outButton() { return o.sideways() ? { x: view.left / 2 - 2, y: view.h - 162, r: 27 } : { x: view.w - 40, y: 38, r: 27 }; }
-    // 説明の札。せまい画面では、右上の矢印にかからないように左へ寄せる（矢印が出る前から。出たときに札が動かないように）
+    // 「おわる」（題名へ）。「もどす」の反対がわ。スマホの横向きでは「もどす」の上。はじめから出しておく
+    function outButton() {
+      const u = o.undoButton();
+      return o.sideways() ? { x: u.x, y: u.y - 82, w: 96, h: 44 } : { x: view.w - u.x + 10, y: u.y, w: Math.max(120, u.r * 3.4), h: Math.max(44, u.r * 1.6) };
+    }
     function hintW() { return o.sideways() ? view.w - view.right : view.w; }
-    function hintRight() { return o.sideways() ? undefined : outButton().x - outButton().r - 6; }
-    function outReady(now) { return now - S.at > OUT_AT; }
 
     // ---- 遊び ----
 
@@ -155,12 +155,14 @@
         return;
       }
       if (!tap || dist(tap.start, p) > 14) return;
-      if (outReady(now) && dist(p, outButton()) <= outButton().r + 12) o.done();
+      if (onOut(p)) o.done();
       else if (S.past.length && dist(p, o.undoButton()) <= o.undoButton().r + 12) {
         S.tiles = S.past.pop();
         pegs(now);
       }
     }
+
+    function onOut(p) { const b = outButton(); return Math.abs(p.x - b.x) <= b.w / 2 + 8 && Math.abs(p.y - b.y) <= b.h / 2 + 8; }
 
     function drop(d, now) {
       if (!d.to) { // 盆の上で放した。床の宝石なら、片づける
@@ -327,8 +329,8 @@
         gemAt(t.n, c, REST[t.n] * RAD, icon(t.n), now, d && !d.tile && d.s === t.n ? 0.3 : 1);
       });
       pics.textButton(ctx, o.undoButton(), 'もどす', S.past.length > 0);
-      pics.hint(ctx, hintW(), HINT, undefined, hintRight());
-      drawOut(now);
+      pics.hint(ctx, hintW(), HINT);
+      pics.wideButton(ctx, outButton(), 'おわる', true, 1);
       if (S.fly && S.fly.red) drawFly(now);
       if (S.gone) {
         const g = S.gone, t = clamp((now - g.at) / 0.22, 0, 1);
@@ -359,23 +361,10 @@
       o.hand(ctx, 46);
       ctx.restore();
     }
-    // 題名へ進む矢印と、星の合計。星の合計は、広い画面では矢印の左、せまい画面では「もどす」の反対がわ、スマホの横向きでは矢印の上
-    function drawOut(now) {
-      const t = now - S.at - OUT_AT, b = outButton();
-      if (t <= 0) return;
-      pics.playButton(ctx, b, pop(t / 0.4) * (1 + 0.05 * Math.sin(now * 4)));
-      ctx.save();
-      ctx.globalAlpha = clamp(t / 0.4, 0, 1);
-      if (o.sideways()) art.starTotal(ctx, b.x, b.y - b.r - 22, o.run, 12);
-      else if (view.w >= 700) art.starTotal(ctx, b.x - b.r - 58, b.y, o.run, 15);
-      else art.starTotal(ctx, view.w - o.undoButton().x, o.undoButton().y, o.run, 15);
-      ctx.restore();
-    }
-
     return {
       NEAR: NEAR, state: S, keep: keep, enter: enter, scale: scale, tick: tick, down: down, move: move, up: up, cancel: cancel, drawFloor: drawFloor, drawOver: drawOver,
       // 動作確認用
-      at: at, places: places, outButton: outButton, outReady: outReady, hintBox: function (ctx) { return pics.hintBox(ctx, hintW(), HINT, hintRight()); },
+      at: at, places: places, outButton: outButton, hintBox: function (ctx) { return pics.hintBox(ctx, hintW(), HINT); },
     };
   }
 
