@@ -182,6 +182,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
         const flip = await page.evaluate((side, c) => { const L = Euclid.foldLevels; return c.map((p) => { const u = Math.abs((L.vertical(side) ? p.x : p.y) - 4), v = L.vertical(side) ? p.y : p.x; return L.at(side, 4 - u, v); }); }, st.side, st.cuts[0]);
         await cut(flip, 'drag');
         st = await open();
+        assert(!st.buttons.next.r && st.texts.includes(say('もういちど')), 'ちがったときは、字のある「もういちど」');
         assert(!st.result.ok && !st.result.star && st.hung === i, '折り目と反対の側を切ると、見本とちがう形に開く（つるされない）');
         await sleep(400); await shot(`r${i}-wrong`);
         await tap(st.buttons.next);
@@ -197,6 +198,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
       assert(st.shape === st.target, '切った紙を開くと、見本と同じになるはず');
       await shot(`r${i}-cut`);
       st = await open();
+      assert(st.buttons.next.r >= 30 && !st.texts.includes(say('もういちど')), '同じに開いたら、次へ進むのは丸い▶');
       assert(st.result.ok && st.result.star === !wrongFirst, `見本と同じに開く（星: ${st.result.star}）`);
       await sleep(300); await shot(`r${i}-open`);
       await tap(st.buttons.next);
@@ -326,11 +328,14 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
         st = await open();
       }
       await sleep(900); await shot(`f${i}-open`);
+      st = await snap();
+      assert(!st.buttons.next.r && st.texts.includes(say('かざる')) && st.texts.includes(say('もういちど')), '面3は、「かざる」と「もういちど」を字で選ぶ');
       if (i === 5) assert(await page.evaluate(() => Euclid.lastClear) === null, 'さいごの問題が解けるまでは、攻略にならない');
       await tap(st.buttons.next);
       await until((s) => s.hung === i + 1, 'かざる');
     }
     st = await until((s) => s.done, '面3のおわり');
+    assert(st.buttons.next.r >= 30, 'さいごに題名へ戻るのも、丸い▶');
     assert(st.hung === 6, '6まいかざると、おまつりがはじまる');
     assert(await page.evaluate(() => Euclid.lastClear) === 'fold', 'さいごの問題が解けた瞬間に、攻略になる');
     await sleep(2600); await shot('done3');

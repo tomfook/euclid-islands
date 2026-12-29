@@ -158,13 +158,24 @@
       seats: [0, 1, 2].map(function (k) { return { x: board.x + (step.need < 3 ? 0 : (k - 1) * pitch), y: board.y }; }),
       throwBtn: wide ? { x: w - dock / 2 - 84 * s, y: h - 56 * s, w: 168 * s, h: 48 * s } : { x: w / 2 + 142 * s, y: floor + 62 * s, w: 150 * s, h: 58 * s },
       redoBtn: wide ? { x: 14 * s, y: floor - 58 * s, w: 130 * s, h: 44 * s } : { x: w / 2 - 280 * s, y: floor + 70 * s, w: 130 * s, h: 44 * s },
-      nextBtn: { x: w / 2 - 84 * s, y: h - 80 * s, w: 168 * s, h: 58 * s },
       home: wide ? [{ x: w * 0.2, y: floor - R * 1.4 }, { x: w * 0.68, y: floor - R * 1.4 }, { x: w * 0.44, y: top + R * 2 }]
         : [{ x: w * 0.2, y: h * 0.62 }, { x: w * 0.8, y: h * 0.62 }, { x: w * 0.5, y: h * 0.3 }].map(function (p) { return room2(p, w, R, top, floor); }),
     };
   }
   function room2(p, w, R, top, floor) { return { x: clamp(p.x, R * 1.05, w - R * 1.05), y: clamp(p.y, top + R * 1.3, floor - R * 1.05) }; }
   function room(g, p) { return room2(p, g.w, g.R, g.top, g.floor); }
+
+  // 食べおわったあとの、次へ進む▶。ふだんは下のまんなかで、竜（しっぽの先まで）がかかるときだけ、近いほうの横へよける
+  const REACH = 2; // 竜のまんなかから、しっぽの先まで（R を1として）
+  function nextButton(g, v) {
+    const r = clamp(40 * g.s, 30, 44), y = g.h - Math.max(r * 1.3, 51 * g.s), mid = g.w / 2, far = mid - r * 1.4;
+    const free = function (x) { return v.every(function (q) { return Math.hypot(q.x - x, q.y - y) >= g.R * REACH + r * 1.1; }); };
+    for (let d = 0; d <= far; d += 4) {
+      if (free(mid + d)) return { x: mid + d, y: y, r: r };
+      if (free(mid - d)) return { x: mid - d, y: y, r: r };
+    }
+    return { x: mid, y: y, r: r };
+  }
 
   // ---- 三角と、口の開き ----
 
@@ -284,7 +295,7 @@
   return {
     FACES: FACES, FULL: FULL, TOL: TOL, APART: APART, TRIPLES: TRIPLES, SLICES: SLICES,
     build: build, fullSets: fullSets, partitions: partitions, threes: threes, sum: sum, key: key,
-    pinned: pinned, layout: layout, room: room, mouths: mouths, eats: eats, margin: margin, move: move, refit: refit,
+    pinned: pinned, layout: layout, nextButton: nextButton, room: room, mouths: mouths, eats: eats, margin: margin, move: move, refit: refit,
     mirrorPlan: mirrorPlan, lightDir: lightDir, hintText: hintText,
   };
 });
