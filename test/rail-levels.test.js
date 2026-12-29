@@ -162,6 +162,24 @@ test('置き場所は、どの画面でも画面の中にあり、台・発射�
   }
 });
 
+test('次へ進む▶は、画面の中にあり、竜がどこにいても、しっぽの先まで重ならない', () => {
+  const r = seeded(11);
+  let moved = 0;
+  for (const [w, h] of SIZES) {
+    for (const s of games[0].flat()) {
+      const g = layout(w, h, s);
+      for (let n = 0; n < 400; n++) {
+        const low = n % 2; // 半分は、竜を下のはしにならべる
+        const v = [0, 1, 2].map(() => L.room(g, { x: r() * w, y: low ? h : r() * h })), b = L.nextButton(g, v), tag = `${w}x${h} ${JSON.stringify(v)}`;
+        if (b.x !== w / 2) moved++;
+        assert.ok(b.r >= 30 && b.x - b.r >= 0 && b.x + b.r <= w && b.y + b.r * 1.1 <= h, `${tag}: 画面の外 ${JSON.stringify(b)}`);
+        for (const q of v) assert.ok(dist(q, b) >= g.R * 1.97 + b.r, `${tag}: 竜に重なる`);
+      }
+    }
+  }
+  assert.ok(moved > 0, 'よける場面を試していない');
+});
+
 test('かえられない席として見せるのは、面1の3問めの緑とオレンジだけ。そのスイカは、台にならべない', () => {
   for (const s of games.slice(0, 50).flat(2)) {
     const third = s.kind === 'third';

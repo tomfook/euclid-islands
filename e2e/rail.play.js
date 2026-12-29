@@ -54,7 +54,7 @@ run(async (browser) => {
     const t = s.throwing, g = d.geom();
     return Object.assign(base, {
       face: s.face, i: s.stepIndex, kind: s.step.kind, fix: s.step.fix, stock: s.stock.map((q) => ({ a: q.a, gone: q.gone })), pick: s.pick.slice(), v: s.v.map((q) => ({ x: q.x, y: q.y })),
-      g: g, needs: d.needs(), ready: d.ready(), idle: d.idle(), canRedo: d.canRedo(), cleared: s.clearAt !== null, msg: s.msg, shade: s.shade.slice(),
+      g: g, next: Euclid.railLevels.nextButton(g, s.v), needs: d.needs(), ready: d.ready(), idle: d.idle(), canRedo: d.canRedo(), cleared: s.clearAt !== null, msg: s.msg, shade: s.shade.slice(),
       log: s.log.map((l) => ({ key: l.key, ok: l.ok })), hint: d.hintLines(), bubbles: [0, 1, 2].map(d.bubbleAt),
       throwing: t && { since: d.now() - t.at, over: t.over === null ? null : d.now() - t.over, good: t.good, plan: !!t.plan },
     });
@@ -148,7 +148,8 @@ run(async (browser) => {
   const nextStep = async (name) => {
     const st = await snap();
     if (name) await shot(name);
-    await tap(mid(st.g.nextBtn));
+    assert(st.v.every((q) => Math.hypot(q.x - st.next.x, q.y - st.next.y) >= st.g.R * 1.05 + st.next.r), '次へ進む▶が、竜に重ならない');
+    await tap(st.next);
   };
   const begin = async (face, i) => {
     const st = await until((s) => !s.title && s.face === face && s.i === i && !s.cleared);
@@ -295,7 +296,7 @@ run(async (browser) => {
     if (!only || only === 3) {
       await feast(2, 0);
       st = await until((s) => s.title);
-      assert(st.title, '面3の「つぎへ」で、題名の画面に戻る');
+      assert(st.title, '面3の▶で、題名の画面に戻る');
       if (!only) assert(st.stars.join() === '1,1,1' && st.perfect === false, `投げ損じた問題には、星がない（${st.stars}）`);
       if (!only && mode === 'mouse') { // もう1回、はじめから。1回も投げ損じずに、さいごまで
         await sleep(700); await shot('end');

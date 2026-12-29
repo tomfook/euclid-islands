@@ -7,7 +7,7 @@
 //   面1 1問め: 緑の竜だけに1切れ。竜を動かすと口が開くことを知る / 2問め: はじめから3切れ。3びきとも食べられる形をさがす
 //       / 3問め: 3つめのスイカを4切れから選ぶ
 //   面2 1問め: 5切れから3つ選ぶ / 2問め: 6切れを2回で全部食べさせる
-//   面3 9切れを3回で全部食べさせる。さいごの1回を食べた瞬間に options.onClear を呼び、「つぎへ」で題名に戻る
+//   面3 9切れを3回で全部食べさせる。さいごの1回を食べた瞬間に options.onClear を呼び、▶で題名に戻る
 //   面1の3問めの発射台は、かえられない緑とオレンジの席を鉄のわくと南京錠で、かえられる青の席を光で見せる。
 //   錠は発射台だけ。竜は3びきとも動かせるので、竜は暗くしない。青の光は、どのスイカをのせても同じ（正解のしるしではない）
 //   スイカは、竜ごとに決まった発射台の席へドラッグする（軽く押すと、空いた席へのる）。竜を動かせるのは、投げる前だけ。
@@ -652,7 +652,10 @@
       if (state.carry) { const m = held(state.carry); A.melon(ctx, m, m.dir, state.stock[state.carry.i].a, m.r); }
       Euclid.hintPlate.draw(ctx, view.w, view.h, hintLines());
       art.starTray(ctx, view.w / 2, 23, state.steps.length, state.stepIndex, function (i) { return run.got(state.face, i); });
-      if (state.clearAt !== null) drawButton(g.nextBtn, 'つぎへ', 'main');
+      if (state.clearAt !== null) {
+        const b = L.nextButton(g, state.v), k = 1 + 0.05 * Math.sin(now * 4);
+        ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); art.playButton(ctx, b.r, !!state.tap); ctx.restore();
+      }
       Euclid.faceBanner.draw(ctx, view.w, view.h, state.face, L.FACES, now - state.faceAt);
     }
 
@@ -752,7 +755,7 @@
     // 押したボタン: 'start' | 'next' | 'throw' | 'redo' | null
     function buttonAt(p) {
       if (state.title) { const b = titleButton(); return dist(p, b) <= b.r + 14 ? 'start' : null; }
-      if (state.clearAt !== null) return inBox(p, g.nextBtn) ? 'next' : null;
+      if (state.clearAt !== null) { const b = L.nextButton(g, state.v); return dist(p, b) <= b.r + 14 ? 'next' : null; }
       if (!idle()) return null;
       if (ready() && inBox(p, g.throwBtn)) return 'throw';
       if (canRedo() && inBox(p, g.redoBtn)) return 'redo';

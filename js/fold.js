@@ -233,7 +233,14 @@
     }
     function openButton() { return pill(view.w / 2 + Math.min(view.w * 0.2, 110), Math.min(view.w * 0.36, 190)); }
     function undoButton() { return pill(view.w / 2 - Math.min(view.w * 0.24, 130), Math.min(view.w * 0.3, 140)); }
-    function nextButton() { return !state.done && making() ? openButton() : pill(view.w / 2, 190); }
+    // 次へ進むボタン: ふつうは丸い▶（ほかのゲームと同じ）。面3の「かざる」と、ちがったときの「もういちど」は、選ぶ操作なので、字のある横長
+    function arrowNext() { return !!state.done || (!making() && !!state.result && state.result.ok); }
+    function nextButton() {
+      if (!arrowNext()) return making() ? openButton() : pill(view.w / 2, 190);
+      const b = boxes(), r = geo.clamp(b.band * 0.42, 30, 44);
+      return { x: view.w / 2, y: view.h - Math.max(b.band / 2, r * 1.2), r: r };
+    }
+    function onNext(p) { const b = nextButton(); return b.r ? geo.dist(p, b) <= b.r + 14 : inPill(p, b); }
     // 面2: あと何回切れるかの札。縦長なら見本の右、横長なら紙の右
     function countCard() {
       const b = boxes(), s = b.sheet;
@@ -358,8 +365,8 @@
 
     function buttonAt(p) {
       if (state.title) return geo.dist(p, titleButton()) <= titleButton().r + 14 ? 'start' : null;
-      if (state.done) return now - state.doneAt > 1 && inPill(p, nextButton()) ? 'title' : null;
-      if (nextReady() && inPill(p, nextButton())) return 'next';
+      if (state.done) return now - state.doneAt > 1 && onNext(p) ? 'title' : null;
+      if (nextReady() && onNext(p)) return 'next';
       if (nextReady() && making() && inPill(p, undoButton())) return 'again';
       if (making() && (state.phase === 'choose' || canCut())) {
         const i = paints().findIndex(function (q) { return Math.abs(p.x - q.x) <= Math.max(q.r + 4, view.w > view.h ? 30 : q.pitch / 2) && Math.abs(p.y - q.y) <= Math.max(q.r + 4, view.w > view.h ? q.pitch / 2 : 30); });
@@ -942,6 +949,11 @@
     // kind: 'main' / 'undo' / 'again'
     function drawPill(b, label, kind, pulse) { pics.pill(ctx, b, label, kind, pulse ? 1 + 0.035 * Math.sin(now * 5) : 1); }
 
+    function drawArrow() {
+      const b = nextButton(), k = 1 + 0.035 * Math.sin(now * 5);
+      ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); art.playButton(ctx, b.r, state.tap === 'next' || state.tap === 'title'); ctx.restore();
+    }
+
     function drawPaints() {
       const list = paints(), a = list[0], r = a.r * 1.5;
       if (view.w > view.h) {
@@ -980,7 +992,9 @@
       if (nextReady() && making()) {
         drawPill(nextButton(), 'かざる', 'main', true);
         drawPill(undoButton(), 'もういちど', 'again');
-      } else if (nextReady()) drawPill(nextButton(), state.result.ok ? 'つぎへ' : 'もういちど', state.result.ok ? 'main' : 'again', true);
+      } else if (nextReady()) {
+        if (arrowNext()) drawArrow(); else drawPill(nextButton(), 'もういちど', 'again', true);
+      }
     }
 
     function matPad() { return Math.min(26, sheet().size * 0.06); } // 紙のまわりの、台の余白
@@ -1039,7 +1053,7 @@
           if (k > 0) drawHung(h, u * view.w, y - 8 + 22 * 2 * u * (1 - u), size * k, r * per + i);
         });
       }
-      if (t > 1) drawPill(nextButton(), last ? 'おわり' : 'つぎへ', 'main', true);
+      if (t > 1) drawArrow();
     }
 
     function drawTitle() {
