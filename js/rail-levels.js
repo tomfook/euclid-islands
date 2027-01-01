@@ -28,6 +28,14 @@
   const TRIPLES = [[30, 30, 120], [30, 45, 105], [30, 60, 90], [30, 75, 75], [45, 45, 90], [45, 60, 75], [60, 60, 60]];
   const SLICES = [30, 45, 60, 75, 90, 105, 120];
 
+  // 面3のスイカのたね。15度に1つなので、同じ大きさは同じ数、大きいほど多い（D45）。たがいちがいに2列にならべる
+  // 返す値: [先からの遠さ（半径を1として）, まん中からの向き（ラジアン）] の列
+  function seedMarks(slice) {
+    const out = [];
+    for (let i = 0; i < slice / 15; i++) out.push([i % 2 ? 0.5 : 0.7, ((i + 0.5) * 15 - slice / 2) * RAD]);
+    return out;
+  }
+
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
   function pick(list, random) { return list[Math.floor(random() * list.length)]; }
@@ -293,7 +301,7 @@
   }
 
   return {
-    FACES: FACES, FULL: FULL, TOL: TOL, APART: APART, TRIPLES: TRIPLES, SLICES: SLICES,
+    FACES: FACES, FULL: FULL, TOL: TOL, APART: APART, TRIPLES: TRIPLES, SLICES: SLICES, seedMarks: seedMarks,
     build: build, fullSets: fullSets, partitions: partitions, threes: threes, sum: sum, key: key,
     pinned: pinned, layout: layout, nextButton: nextButton, room: room, mouths: mouths, eats: eats, margin: margin, move: move, refit: refit,
     mirrorPlan: mirrorPlan, lightDir: lightDir, hintText: hintText,

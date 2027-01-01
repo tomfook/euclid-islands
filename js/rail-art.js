@@ -4,6 +4,7 @@
 //   - 竜の口は、三角の角と同じだけ開く。絵の都合で、開きを変えない（もぐもぐする間だけは、とじたり開いたりする）
 //   - スイカの切り口は、判定に使う大きさ（度）のまま。かく大きさ（半径）が変わっても、開きは同じ
 //   - スイカの皮に、同じ間かくのしまもようをかかない（数えると、角度の目もりになる）
+//     （面3のたねだけは、見分けるために、15度に1つにする。D45）
 //   - 遊ぶ所のまん中には、飾りを置かない（三角の線や、光とまちがえる）。岩は四方のはしだけで、三角の形にも、まっすぐな線にもしない
 //   - 題名の、鏡の中の景色は、まん中の景色をうら返したもの。大きさは変えない
 (function (root) {
@@ -39,7 +40,8 @@
     if (stroke) { c.lineJoin = 'round'; c.lineWidth = width || 2; c.strokeStyle = stroke; c.stroke(); }
   }
 
-  function melon(c, p, dir, ang, r, alpha) {
+  // marks: たねの場所（rail-levels.js の seedMarks）。省くと、どの大きさも同じ4つ
+  function melon(c, p, dir, ang, r, alpha, marks) {
     const h = (ang * RAD) / 2;
     c.save();
     c.globalAlpha *= alpha === undefined ? 1 : alpha;
@@ -51,11 +53,12 @@
     c.strokeStyle = 'rgba(255, 255, 255, 0.4)';
     c.lineWidth = r * 0.028;
     c.beginPath(); c.arc(p.x, p.y, r * 0.962, dir - h * 0.7, dir - h * 0.1); c.stroke();
-    // たね
-    [[0.45, 0], [0.64, -0.5], [0.64, 0.5], [0.66, 0]].forEach(function (q) {
-      const k = ang < 50 ? q[1] * 0.6 : q[1], a = dir + h * k, x = p.x + Math.cos(a) * r * q[0], y = p.y + Math.sin(a) * r * q[0];
+    // たね。数で見分けるときは、少し大きく
+    const plain = [[0.45, 0], [0.64, -0.5], [0.64, 0.5], [0.66, 0]].map(function (q) { return [q[0], h * (ang < 50 ? q[1] * 0.6 : q[1])]; }), u = marks ? 1.25 : 1;
+    (marks || plain).forEach(function (q) {
+      const a = dir + q[1], x = p.x + Math.cos(a) * r * q[0], y = p.y + Math.sin(a) * r * q[0];
       c.fillStyle = '#3a1a1c';
-      c.beginPath(); c.ellipse(x, y, r * 0.05, r * 0.03, a, 0, TAU); c.fill();
+      c.beginPath(); c.ellipse(x, y, r * 0.05 * u, r * 0.03 * u, a, 0, TAU); c.fill();
       if (r > 30) art.disc(c, x - r * 0.01, y - r * 0.01, r * 0.01, 'rgba(255, 255, 255, 0.75)');
     });
     c.restore();

@@ -242,6 +242,16 @@ test('合わせ鏡: 2枚は平行。移した2つの光が、残りの竜の光�
   }
 });
 
+test('面3のたねは15度に1つで、切り口からはみ出さず、重ならない', () => {
+  for (const a of L.SLICES) {
+    const marks = L.seedMarks(a);
+    assert.equal(marks.length, a / 15, `${a}度`);
+    for (const [d, t] of marks) assert.ok(d > 0.3 && d < 0.8 && Math.abs(t) < (a * RAD) / 2, `${a}度`);
+    const at = marks.map(([d, t]) => [d * Math.cos(t), d * Math.sin(t)]);
+    at.forEach((p, i) => at.slice(i + 1).forEach((q) => assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.14, `${a}度`)));
+  }
+});
+
 test('説明は1行か2行で、答え（まっすぐ・半分・180・合わせる・たす）を書かない', () => {
   for (const kind of ['one', 'given', 'third', 'choose', 'feast']) {
     for (const s of [{}, { msg: 'more' }, { msg: 'miss' }, { msg: 'miss', stuck: true }, { flying: true }, { over: true, good: true }, { over: true }, { clear: true }]) {
