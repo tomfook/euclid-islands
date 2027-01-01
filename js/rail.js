@@ -13,6 +13,8 @@
 //   スイカは、竜ごとに決まった発射台の席へドラッグする（軽く押すと、空いた席へのる）。竜を動かせるのは、投げる前だけ。
 //   竜は、食べたあとも、入らなかったあとも、動かした所にいる（はじめの形へもどすと、途中で三角がつぶれて、竜が重なる）。
 //   入らなかったら、スイカもそのまま。直して投げなおせる。
+//   全部食べさせる問題（面2の2問め・面3）は、「1回 もどす」で、直前に食べさせた3切れが台に返る（何回でも、はじめの形まで）。
+//   上の記録は消さない。3びきとも食べたが合わせてまっすぐに足りない組は、△で残る（食べられないのは ×、ちょうどは ○）
 //   3びきとも食べると「合わせ鏡」: 平行な2枚の鏡が三角に寄り、2ひきの口の開きの光が、のこりの竜の両どなりへ移って、3つがならぶ。
 //   合わせてまっすぐなら、鏡が光る。少ない組では、すきまが空いて、鏡は光らない（面1と面2の1問めは、そのときもう一度選ぶ）
 //
@@ -70,8 +72,8 @@
     function startStep(i) {
       state.stepIndex = i;
       state.step = state.steps[i];
-      state.log = []; // 投げた組: { key, sizes, ok }
-      state.missed = false; // 投げ損じたか（入らない・まだすいている・「はじめから」）
+      state.log = []; // 投げた組: { key, sizes, ok, under: 食べたが、まだすいている }
+      state.missed = false; // 投げ損じたか（入らない・まだすいている・「1回 もどす」）
       state.clearAt = null;
       state.moved = false;
       state.fx = [];
@@ -85,7 +87,7 @@
       state.v = g.home.map(function (p) { return { x: p.x, y: p.y }; });
     }
 
-    // スイカを台にならべる（「はじめから」でも使う）
+    // スイカを台にならべる
     function serve() {
       state.stock = state.step.stock.map(function (a) { return { a: a, gone: false }; });
       state.pick = state.step.fix.slice(); // 竜ごとの、のせたスイカの番号
@@ -95,6 +97,7 @@
       state.shade = [0, 0, 0]; // 道の線のこさ
       state.throwing = null;
       state.msg = null;
+      state.history = []; // 食べた組の、スイカの番号（「1回 もどす」用）
     }
 
     function next() {
@@ -111,7 +114,14 @@
     function needs() { return state.pick.map(function (i) { return i === null ? null : state.stock[i].a; }); }
     function ready() { return state.pick.filter(function (i) { return i !== null; }).length === state.step.need; }
     function idle() { return !state.throwing && state.clearAt === null; } // 竜とスイカをさわれるとき
-    function canRedo() { return idle() && !state.step.full && state.stock.some(function (q) { return q.gone; }); }
+    function canUndo() { return idle() && state.history.length > 0; }
+    // 直前に食べさせた3切れを、台に返す。発射台にのせたスイカと、上の記録は、そのまま
+    function undo() {
+      letGo();
+      state.history.pop().forEach(function (i) { state.stock[i].gone = false; });
+      state.msg = null;
+      state.missed = true;
+    }
     function seats() { return state.step.need < 3 ? [0] : [0, 1, 2]; }
 
     // ---- 置き場所 ----
@@ -232,8 +242,9 @@
       const t = state.throwing;
       if (state.step.log) {
         const sizes = t.items.map(function (i) { return i.a; }), key = L.key(sizes), o = state.log.find(function (l) { return l.key === key; });
-        if (o) o.ok = o.ok || t.good; // 同じ組は、形を直して食べられたら ○ に変える
-        else state.log.push({ key: key, sizes: sizes, ok: t.good });
+        const under = t.good && t.sum < L.FULL;
+        if (o) { o.ok = o.ok || t.good; o.under = o.under || under; } // 同じ組は、形を直して食べられたら × から ○ か △ に変える
+        else state.log.push({ key: key, sizes: sizes, ok: t.good, under: under });
       }
       state.throwing = null;
       if (!t.good) { // 竜もスイカも、そのまま。はね返されたスイカは発射台へもどる
@@ -244,7 +255,9 @@
         return;
       }
       if (state.step.full && state.step.need === 3 && t.sum !== L.FULL) { state.msg = 'more'; state.missed = true; return; }
-      state.pick.forEach(function (i) { if (i !== null) state.stock[i].gone = true; });
+      const eaten = state.pick.filter(function (i) { return i !== null; });
+      eaten.forEach(function (i) { state.stock[i].gone = true; });
+      state.history.push(eaten);
       state.pick = [null, null, null];
       if (state.step.full || state.step.need < 3 || state.stock.every(function (q) { return q.gone; })) {
         state.clearAt = now;
@@ -431,14 +444,14 @@
 
     function bubbleR() { return g.R * 0.76; }
     function bubbleAt(k) { const b = state.bubbles[k], q = state.v[k]; return b && { x: q.x + Math.cos(b.shown) * g.R * 1.95, y: q.y + Math.sin(b.shown) * g.R * 1.95 }; }
-    // ふきだしの向き: 口の外がわで、画面のはし・発射台・「はじめから」・ほかの竜・ほかのふきだしに重ならない所
+    // ふきだしの向き: 口の外がわで、画面のはし・発射台・「1回 もどす」・ほかの竜・ほかのふきだしに重ならない所
     function bubbleDir(k, ms) {
       const R = g.R, q = state.v[k], c = ms[k], b = bubbleR(), old = state.bubbles[k];
       let best = null;
       for (let i = 0; i < 24; i++) {
         const a = (i * TAU) / 24, p = { x: q.x + Math.cos(a) * R * 1.95, y: q.y + Math.sin(a) * R * 1.95 };
         const off = Math.abs(turn(a - c.dir)), mouth = (c.ang * RAD) / 2 + 0.75;
-        let score = (Math.PI - off) * 0.25 + (Math.max(0, b + 6 - p.x, p.x + b + 6 - view.w, g.top + b + 4 - p.y, p.y + b + 4 - g.floor, g.wide && p.x + b > g.trayW ? p.y + b + 4 - (g.board.y - 58 * g.s) : 0, canRedo() && g.wide && p.x - b < g.redoBtn.x + g.redoBtn.w ? p.y + b + 4 - g.redoBtn.y : 0) / R) * 30;
+        let score = (Math.PI - off) * 0.25 + (Math.max(0, b + 6 - p.x, p.x + b + 6 - view.w, g.top + b + 4 - p.y, p.y + b + 4 - g.floor, g.wide && p.x + b > g.trayW ? p.y + b + 4 - (g.board.y - 58 * g.s) : 0, canUndo() && g.wide && p.x - b < g.undoBtn.x + g.undoBtn.w ? p.y + b + 4 - g.undoBtn.y : 0) / R) * 30;
         if (off < mouth) score += 6 * (mouth - off);
         state.v.forEach(function (o, j) { if (j !== k) score += (Math.max(0, b + R * 1.1 - dist(o, p)) / R) * 20; });
         state.bubbles.forEach(function (o, j) { if (o && j < k) score += (Math.max(0, b * 2 + 6 - dist(o.to, p)) / R) * 20; });
@@ -562,7 +575,7 @@
       const s = g.s, list = state.log.slice(-6), gap = Math.min(126 * s, (view.w - 20) / 6);
       list.forEach(function (l, i) {
         const x = view.w / 2 + (i - (list.length - 1) / 2) * gap, y = g.top - 40 * s;
-        const mark = l.ok ? '#1f9d5b' : '#e2404f';
+        const mark = l.under ? '#e0861a' : l.ok ? '#1f9d5b' : '#e2404f';
         art.wood(ctx, x, y - s, 112 * s, 46 * s, { line: mark, lineWidth: 3 * s });
         // となりと、くっつかないように、はばに合わせてならべる
         const r = 20 * s, wide = l.sizes.map(function (a) { return 2 * r * Math.sin((a * RAD) / 2); }), space = Math.min(11 * s, (104 * s - L.sum(wide)) / 2);
@@ -571,7 +584,8 @@
         const p = { x: x + 50 * s, y: y + 18 * s }, d = 7 * s;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        if (l.ok) ctx.arc(p.x, p.y, 8 * s, 0, TAU);
+        if (l.under) { ctx.moveTo(p.x, p.y - 9 * s); ctx.lineTo(p.x + 9 * s, p.y + 7 * s); ctx.lineTo(p.x - 9 * s, p.y + 7 * s); ctx.closePath(); }
+        else if (l.ok) ctx.arc(p.x, p.y, 8 * s, 0, TAU);
         else { ctx.moveTo(p.x - d, p.y - d); ctx.lineTo(p.x + d, p.y + d); ctx.moveTo(p.x + d, p.y - d); ctx.lineTo(p.x - d, p.y + d); }
         [['#ffffff', 9], [mark, 5]].forEach(function (q) { ctx.strokeStyle = q[0]; ctx.lineWidth = q[1] * s; ctx.stroke(); });
       });
@@ -645,7 +659,7 @@
       }
       if (state.step.log) drawLog();
       if (state.clearAt === null) { drawTray(); drawBoard(); }
-      if (canRedo()) drawButton(g.redoBtn, 'はじめから', 'plain');
+      if (canUndo()) drawButton(g.undoBtn, '1回 もどす', 'plain');
       if (t) drawFlying(ms);
       drawFx();
       drawLights();
@@ -752,13 +766,13 @@
     function eventPoint(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
     function inBox(p, b) { return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h; }
 
-    // 押したボタン: 'start' | 'next' | 'throw' | 'redo' | null
+    // 押したボタン: 'start' | 'next' | 'throw' | 'undo' | null
     function buttonAt(p) {
       if (state.title) { const b = titleButton(); return dist(p, b) <= b.r + 14 ? 'start' : null; }
       if (state.clearAt !== null) { const b = L.nextButton(g, state.v); return dist(p, b) <= b.r + 14 ? 'next' : null; }
       if (!idle()) return null;
       if (ready() && inBox(p, g.throwBtn)) return 'throw';
-      if (canRedo() && inBox(p, g.redoBtn)) return 'redo';
+      if (canUndo() && inBox(p, g.undoBtn)) return 'undo';
       return null;
     }
 
@@ -839,7 +853,7 @@
         if (tap.name === 'start') { run.begin(); startFace(options.face ? options.face - 1 : 0); }
         else if (tap.name === 'next') next();
         else if (tap.name === 'throw') launch();
-        else { letGo(); serve(); state.missed = true; }
+        else if (tap.name === 'undo') undo();
         return;
       }
       release(e.pointerId, false);
@@ -879,7 +893,7 @@
       // 動作確認用の窓。遊びのロジックからは使わない
       debug: {
         state: state, view: view, run: run, geom: function () { return g; }, now: function () { return now; },
-        titleButton: titleButton, bubbleAt: bubbleAt, needs: needs, ready: ready, idle: idle, canRedo: canRedo, hintLines: hintLines,
+        titleButton: titleButton, bubbleAt: bubbleAt, needs: needs, ready: ready, idle: idle, canUndo: canUndo, hintLines: hintLines,
       },
     };
   }
