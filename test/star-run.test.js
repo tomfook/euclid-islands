@@ -23,7 +23,7 @@ test('星の数は、問題の数と同じ（くじが変わっても）', () =>
     const targets = (rounds) => rounds.filter((q) => q.target).length;
     assert.deepEqual(S.COUNTS.treasure, [L('treasure-map').FIRST.length, L('treasure-map').DEFS.length, 1]);
     assert.deepEqual(S.COUNTS.triangle, L('triangle').DEFS.map((d) => L('triangle').build(d, r).length));
-    assert.deepEqual(S.COUNTS.laser, L('laser').DEFS.map((d) => L('laser').build(d, r)).filter((v) => !v.live).map((v) => v.targets.length));
+    assert.deepEqual(S.COUNTS.laser, L('laser').DEFS.map((d) => L('laser').build(d, r).targets.length));
     assert.deepEqual(S.COUNTS.tile, [L('tile').build(L('tile').DEFS[0], r).length]);
     assert.deepEqual(S.COUNTS.fold, [targets(L('fold').build(r)), targets(L('fold').buildWays(r))]);
     assert.deepEqual(S.COUNTS.water, L('water').DEFS.map((d) => L('water').build(d, r)).filter((v) => !v.practice).map((v) => v.questions.length));

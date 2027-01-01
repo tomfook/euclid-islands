@@ -51,7 +51,7 @@ run(async (browser) => {
       mirror: d.toScreen(s.level.mirror), knob: d.toScreen(d.knobWorld()), radius: Lv.MIRROR_HALF * d.view.scale,
       hit: tr.hit, stop: tr.stop, equal: b ? Math.abs(b.alphaIn - b.alphaOut) < 1e-9 : null,
       fire: !!s.fire, traces: s.traces.map((t) => ({ stop: t.tr.stop, equal: t.tr.bounce ? Math.abs(t.tr.bounce.alphaIn - t.tr.bounce.alphaOut) < 1e-9 : null })),
-      shots: s.shots, hitAt: s.hitAt, bull: !!s.bull, marks: s.marks.slice(), done: s.done, busy: d.busy(), drag: s.drag ? (s.drag.active ? 'active' : 'pressed') : null,
+      shots: s.shots, hitAt: s.hitAt, bull: !!s.bull, marks: s.marks.slice(), done: s.done, busy: d.busy(), settling: d.settling(), drag: s.drag ? (s.drag.active ? 'active' : 'pressed') : null,
       demo: s.demo ? s.demo.kind : null, fireButton: d.fireButton(), next: d.nextButton(), cancels: window.__cancels,
     };
   });
@@ -197,13 +197,17 @@ run(async (browser) => {
       assert(allEqual, `的${i + 1}: 回している途中も、入る角と出る角はいつも等しい`);
       assert(!litWhileDragging, `的${i + 1}: 回している途中（指を離す前）は、当たりにならない`);
       st = await until((s) => s.hitAt >= 0 || s.ti !== i, 2000);
-      assert(st.marks[i] === 'hit' && st.bull, `的${i + 1}: 光を的のまんなかに当てて指を離すと、当たり（どまんなか）`);
+      assert(st.marks[i] === 'star' && st.bull, `的${i + 1}: 光を的のまんなかに当てて指を離すと、当たりで星（どまんなか）`);
       if (i === 0) { await sleep(300); await shot('f1-hit'); }
     }
     st = await until((s) => s.done, 3000);
     assert(st.done, '面1の的を全部当てると、次へのボタンが出る');
     await sleep(900);
+    // ▶をつづけて2回押す。2回めは撃つボタンの場所だが、撃てない
     await tap(st.next);
+    await tap(st.next);
+    st = await snap();
+    assert(st.face === 1 && st.settling && !st.fire && st.shots === 0, '面2へ進む▶を2度押ししても、撃たない');
 
     // ===== 面2: はねる先（鏡は動かない。的を動かして予想する） =====
     console.log(`[${mode}] 面2`);
@@ -291,7 +295,7 @@ run(async (browser) => {
     assert(st.marks[0] === 'hit' && st.shots === 4 && !st.bull, '4発めで当たる（星はつかない）。しんを外れているので、どまんなかの演出は出ない');
     await sleep(350); await shot('f2-hit-edge');
     for (let i = 1; i < 4; i++) {
-      st = await until((s) => s.ti === i && !s.busy, 3000);
+      st = await until((s) => s.ti === i && !s.busy && !s.settling, 5000);
       assert(!st.hit, `問題${i + 1}: 的のはじめの場所は、光の来る場所ではない`);
       st = await slideTo(st.answerScreen, st.answer);
       assert(st.stayedOnRail && !st.fire && st.traces.length === 0, `問題${i + 1}: 的を動かしているあいだは光が出ない`);
@@ -306,6 +310,9 @@ run(async (browser) => {
     assert(st.done, '面2を全部当てると、次へのボタンが出る');
     await sleep(900);
     await tap(st.next);
+    await tap(st.next);
+    st = await snap();
+    assert(st.face === 2 && st.settling && !st.fire && st.shots === 0, '面3へ進む▶を2度押ししても、撃たない');
 
     // ===== 面3: 1発で =====
     console.log(`[${mode}] 面3`);
@@ -314,6 +321,7 @@ run(async (browser) => {
     await checkHint('面3', 'たまご');
     await shot('f3-start');
     // 1つめの的: まず、ねらいから少しずらして撃つ（はね返るが外れる）
+    st = await until((s) => !s.settling, 3000);
     st = await turnTo(st.aim + 0.25);
     await tap(st.fireButton);
     st = await until((s) => !s.fire && s.traces.length === 1, 3000);
@@ -344,7 +352,7 @@ run(async (browser) => {
     assert(st.marks[0] === 'hit' && st.shots === 4, '4発めで当たる（星はつかない）');
     await sleep(500); await shot('f3-hit');
     for (let i = 1; i < 4; i++) {
-      st = await until((s) => s.ti === i && !s.busy, 3000);
+      st = await until((s) => s.ti === i && !s.busy && !s.settling, 5000);
       st = await turnTo(st.aim - 0.005);
       assert(!st.fire && st.traces.length === 0, `的${i + 1}: 回しているあいだは光が出ない`);
       if (i === 3) assert(await page.evaluate(() => Euclid.lastClear) === null, 'さいごの問題が解けるまでは、攻略にならない');
@@ -359,7 +367,7 @@ run(async (browser) => {
     await sleep(900);
     await tap(st.next);
     st = await until((s) => s.title);
-    assert(st.title && st.faceStars.join() === '3,3', `面3のあとはタイトルへ。1発で当てた的は、面2で3つ・面3で3つ（${st.faceStars}）`);
+    assert(st.title && st.faceStars.join() === '3,3,3', `面3のあとはタイトルへ。星は、面1で3つ・面2で3つ・面3で3つ（${st.faceStars}）`);
     await shot('end');
     assert(st.cancels === 0, `pointercancel は起きていない（${st.cancels}）`);
     const errs = logs.filter((l) => /^error|PAGEERROR/.test(l));
