@@ -8,7 +8,7 @@
 //
 // 遊びの流れ:
 //   面1「見ながら」: 光を出したまま鏡を回す。光が鏡ではね返る場所に、入る角と出る角を、同じ大きさ・同じ色の
-//     扇で見せる（回している途中も、いつも等しい）。的に光を当てて止めると、次の的が出る
+//     扇で見せる（回している途中も、いつも等しい）。的に光を当てて止めると星がつき、次の的が出る
 //   面2「はねる先」: 鏡は動かない。レーザーから鏡までの光（点線）と、入る角の扇が見えている。
 //     的をレールの上で動かして、光が来るはずの場所に置いてから撃つ。子どもが手で決めるのは、出る角そのもの。
 //     鏡から的への点線と、その角の扇（白いふち）が、的といっしょに動く。「2つの扇を同じにすると当たる」に
@@ -59,6 +59,9 @@
   const MISS_FADE = 0.5; // 面2: そのあと消えていく時間（秒）
   const WAKE_LEN = 0.5; // 当たった的が、光る・ひらく・かえるのにかかる時間（秒）
   const FLIP_LEN = 0.7; // 入る角の扇が、ぱたんと裏返るのにかかる時間（秒）
+  // 面2・面3: 新しい的が出てから、撃てるようになるまでの時間（秒）。次の面へ進む▶は撃つボタンと同じ場所に
+  // あるので、すぐ撃てると、▶の2度押しで1発めを使ってしまい、星が取れなくなる
+  const FIRE_WAIT = 1;
 
   function easeOut(t) {
     t = geo.clamp(t, 0, 1);
@@ -136,7 +139,7 @@
     let caveKey = ''; // ためてある背景の、面と画面の大きさ
     let titleLayer = null; // ためておく題名の洞窟
     let titleKey = ''; // ためてある題名の洞窟の、画面の大きさ
-    const run = Euclid.starRun.create('laser'); // 通しの星（面2・面3で、1発で当てた的に1つ）
+    const run = Euclid.starRun.create('laser'); // 通しの星（面1は当てた的、面2・面3は1発で当てた的に1つ）
 
     // ---- 面と的 ----
 
@@ -229,6 +232,9 @@
       return !!state.fire;
     }
 
+    // 新しい的が出たばかりで、まだ撃てない
+    function settling() { return now - state.targetAt < FIRE_WAIT; }
+
     function currentTrace() { return levels.trace(state.level, state.theta, state.target); }
 
     function touched() { state.quietSince = now; }
@@ -236,7 +242,7 @@
     // ---- 撃つ（面2・面3） ----
 
     function fire() {
-      if (state.live || busy()) return;
+      if (state.live || busy() || settling()) return;
       const tr = currentTrace();
       let len = 0;
       tr.segs.forEach(function (s) { len += geo.dist(s.a, s.b); });
@@ -253,9 +259,9 @@
     function landHit(tr) {
       state.hitAt = now;
       state.bull = levels.bullseye(tr, state.target);
-      const star = !state.live && state.shots === 1;
+      const star = state.live || state.shots === 1; // 面1は撃たないので、当てれば星
       state.marks[state.targetIndex] = star ? 'star' : 'hit';
-      if (!state.live) run.set(state.face - 1, state.targetIndex, star);
+      run.set(state.face, state.targetIndex, star);
       if (state.face + 1 === levels.DEFS.length && state.targetIndex + 1 === state.level.targets.length && options.onClear) options.onClear(run.perfect());
     }
 
@@ -487,7 +493,7 @@
       const p = toScreen(lv.laser);
       const d = levels.laserDir(lv);
       const s = view.scale;
-      const ready = !state.live && !busy();
+      const ready = !state.live && !busy() && !settling();
       const lit = state.live || !!state.fire || state.hitAt >= 0;
       ctx.save();
       ctx.translate(p.x, p.y);
@@ -850,7 +856,7 @@
     function drawFireButton() {
       if (state.live || state.done) return;
       const b = fireButton();
-      const ready = !busy();
+      const ready = !busy() && !settling();
       const k = 1 + (ready && !everFired ? 0.06 * Math.sin(now * 5) : 0);
       ctx.save();
       ctx.translate(b.x, b.y);
@@ -1143,6 +1149,7 @@
         knobWorld: knobWorld,
         currentTrace: currentTrace,
         busy: busy,
+        settling: settling,
         hintLines: hintLines,
         run: run,
       },
