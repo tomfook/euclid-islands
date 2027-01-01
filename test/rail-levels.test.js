@@ -242,7 +242,7 @@ test('合わせ鏡: 2枚は平行。移した2つの光が、残りの竜の光�
   }
 });
 
-test('面3のたねは15度に1つで、切り口からはみ出さず、重ならない', () => {
+test('たねは、どの大きさも15度に1つで、切り口からはみ出さず、重ならない', () => {
   for (const a of L.SLICES) {
     const marks = L.seedMarks(a);
     assert.equal(marks.length, a / 15, `${a}度`);
