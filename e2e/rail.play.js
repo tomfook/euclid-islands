@@ -2,7 +2,7 @@
 // 面1: 動かさずに投げると入らない → 竜を動かして食べさせる → 3切れいっぺん → 3つめを選ぶ（大きすぎる組は、どう動かしても入らない →
 // 小さい組は食べられるが、まだすいている → ちょうどの組）。途中で、竜の上で放してものらない・さわると道が1本だけはっきりする・
 // 席から席へ動かすと入れかわる・投げたあとは動かせない、も確かめる。
-// 面2: 5切れから3つ → 6切れを2回（小さい組を先に食べさせて行きづまり、「はじめから」でやり直す）。面3: 9切れを3回。さいごに攻略になり、題名へ。
+// 面2: 5切れから3つ → 6切れを2回（小さい組を先に食べさせて行きづまり、「1回 もどす」でやり直す）。面3: 9切れを3回（少ない組の△と、2回もどすのも確かめる）。さいごに攻略になり、題名へ。
 // 合わせ鏡の間は、毎コマ、食べた三角が動かないことを確かめる。
 //
 // 使い方:
@@ -54,8 +54,8 @@ run(async (browser) => {
     const t = s.throwing, g = d.geom();
     return Object.assign(base, {
       face: s.face, i: s.stepIndex, kind: s.step.kind, fix: s.step.fix, stock: s.stock.map((q) => ({ a: q.a, gone: q.gone })), pick: s.pick.slice(), v: s.v.map((q) => ({ x: q.x, y: q.y })),
-      g: g, next: Euclid.railLevels.nextButton(g, s.v), needs: d.needs(), ready: d.ready(), idle: d.idle(), canRedo: d.canRedo(), cleared: s.clearAt !== null, msg: s.msg, shade: s.shade.slice(),
-      log: s.log.map((l) => ({ key: l.key, ok: l.ok })), hint: d.hintLines(), bubbles: [0, 1, 2].map(d.bubbleAt),
+      g: g, next: Euclid.railLevels.nextButton(g, s.v), needs: d.needs(), ready: d.ready(), idle: d.idle(), canUndo: d.canUndo(), cleared: s.clearAt !== null, msg: s.msg, shade: s.shade.slice(),
+      log: s.log.map((l) => ({ key: l.key, ok: l.ok, under: l.under })), hint: d.hintLines(), bubbles: [0, 1, 2].map(d.bubbleAt),
       throwing: t && { since: d.now() - t.at, over: t.over === null ? null : d.now() - t.over, good: t.good, plan: !!t.plan },
     });
   });
@@ -274,17 +274,37 @@ run(async (browser) => {
       if (face === 1) { // 小さい組を先に食べさせると、行きづまる
         const low = L.threes(sizes.length).map((q) => q.map((n) => sizes[n])).sort((x, y) => L.sum(x) - L.sum(y))[0];
         st = await feed(low);
-        assert(!st.cleared && st.canRedo && st.stock.filter((q) => q.gone).length === 3, `小さい組（${low.join('+')}）も食べられて、3切れへる`);
+        assert(!st.cleared && st.canUndo && st.stock.filter((q) => q.gone).length === 3, `小さい組（${low.join('+')}）も食べられて、3切れへる`);
         for (const q of st.stock.filter((s) => !s.gone)) await load(q.a);
         assert(!(await pose()), 'のこりの3切れは、どう動かしても足りない');
         st = await fire();
-        assert(/はじめから/.test(st.hint.join('')), `やり直せることが出る（${st.hint.join(' ')}）`);
+        assert(st.log[0].under, '少ない組は、記録に△で残る');
+        assert(/もどす/.test(st.hint.join('')), `やり直せることが出る（${st.hint.join(' ')}）`);
         await shot('f2-2-stuck');
-        await tap(mid(st.g.redoBtn));
+        const loaded = st.pick.join();
+        await tap(mid(st.g.undoBtn));
         st = await snap();
-        assert(st.stock.every((q) => !q.gone) && st.pick.every((q) => q === null), '「はじめから」で、スイカが全部もどる');
+        assert(st.stock.every((q) => !q.gone) && st.pick.join() === loaded && !st.canUndo && st.log[0].under, '「1回 もどす」で、食べた3切れが台に返る。発射台のスイカと△は、そのまま');
+        for (let k = 0; k < 3; k++) await drag(onSeat(st, k), { x: size[0] / 2, y: size[1] * 0.45 });
+        assert((await snap()).pick.every((q) => q === null), '発射台のスイカを、台へもどせる');
       }
       const ways = L.partitions(sizes)[0].split(' ').map((s) => s.split(',').map(Number));
+      if (face === 2) { // ちょうどの組 → 少ない組 → 2回もどす
+        st = await feed(ways[0]);
+        assert(!st.log[0].under && st.log[0].ok, 'ちょうどの組は○');
+        const left = st.stock.filter((q) => !q.gone).map((q) => q.a);
+        const low = L.threes(left.length).map((q) => q.map((n) => left[n])).sort((x, y) => L.sum(x) - L.sum(y))[0];
+        assert(L.sum(low) < L.FULL, `のこりに、少ない組がある（${low.join('+')}）`);
+        st = await feed(low);
+        assert(st.log[st.log.length - 1].under, '少ない組は△');
+        await shot('f3-under');
+        for (const gone of [3, 0]) {
+          await tap(mid(st.g.undoBtn));
+          st = await snap();
+          assert(st.stock.filter((q) => q.gone).length === gone, `もどすと、食べたのは${gone}切れ`);
+        }
+        assert(!st.canUndo && st.log.length === 2, 'はじめまでもどると、ボタンは消える。記録はのこる');
+      }
       for (let n = 0; n < ways.length; n++) {
         st = await feed(ways[n], n === 0 ? `f${face + 1}-${i + 1}` : '');
         assert(st.stock.filter((q) => q.gone).length === 3 * (n + 1), `${3 * (n + 1)}切れ食べた`);
@@ -297,8 +317,8 @@ run(async (browser) => {
       await feast(2, 0);
       st = await until((s) => s.title);
       assert(st.title, '面3の▶で、題名の画面に戻る');
-      if (!only) assert(st.stars.join() === '1,1,1' && st.perfect === false, `投げ損じた問題には、星がない（${st.stars}）`);
-      if (!only && mode === 'mouse') { // もう1回、はじめから。1回も投げ損じずに、さいごまで
+      if (!only) assert(st.stars.join() === '1,1,0' && st.perfect === false, `投げ損じた問題には、星がない（${st.stars}）`);
+      if (!only && mode === 'mouse') { // もう1回、面1から。1回も投げ損じずに、さいごまで
         await sleep(700); await shot('end');
         await tap(st.titleButton);
         for (const [face, i] of [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [2, 0]]) {

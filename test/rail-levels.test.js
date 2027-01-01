@@ -148,7 +148,7 @@ test('置き場所は、どの画面でも画面の中にあり、台・発射�
     for (const s of games[0].flat()) {
       const g = layout(w, h, s), tag = `${w}x${h} ${s.kind}`;
       const boxes = [g.throwBtn, { x: g.seats[0].x - g.pitch / 2, y: g.board.y - 56 * g.s, w: g.seats[2].x - g.seats[0].x + g.pitch, h: 82 * g.s }];
-      if (!g.wide) boxes.push(g.redoBtn);
+      if (!g.wide) boxes.push(g.undoBtn);
       for (const p of g.slots.filter(Boolean)) { const r = Math.min(g.sliceR, 30 * g.s); boxes.push({ x: p.x - r, y: p.y - g.sliceR, w: r * 2, h: g.sliceR }); }
       boxes.forEach((b, i) => {
         assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= w + 0.5 && b.y + b.h <= h, `${tag}: ${i} が画面の外 ${JSON.stringify(b)}`);
