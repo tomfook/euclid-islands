@@ -1,6 +1,6 @@
 // 「ふたつの灯台」の通しプレイ（ヘッドレス Chrome で、index.html?game=shoot を file:// のまま開いて遊ぶ）。
 // れんしゅう: 輪の内がわで放しても置けない → 輪の近くで放すと、輪の上に寄って うきが置かれる →
-// 1つめのすぐそばでは置けない（近すぎる うきと、置けない所が出る。はなれると消える） → 2つめ → 2つのうきのまんなかでは合わない → 3つめ → 「つぎへ」。
+// 1つめのすぐそばでは置けない（近すぎる うきと、置けない所が出る。はなれると消える） → 2つめ → 2つのうきのまんなかでは合わない → 3つめから5つめ → 「つぎへ」。
 // 面1: 小船の横につける → 開きを合わせると灯台がともり、小船がついてくる → 近道をすると はぐれて、小船はもとの所へ → やり直して、ともしたまま3せきを連れて帰る。
 // 面2: 開きのちがう2つの道の、5せき。ともしたまま、道ごとに連れて帰る。
 // 面3（3問）: 灯台がともる前は出られない → 外れの道では岩に当たって、はじめのロープへもどる → 2問めは、1つめの列の答えでないすきまをぬけると、2つめの列で当たる → まっすぐ港へ向かうと、光が消えてロープへもどる → 答えの道で港に着く。
@@ -181,10 +181,18 @@ run(async (browser) => {
     st = await snap();
     assert(st.floats.length === 2, 'そこで放しても、うきは置けない');
 
-    // 3つめ
+    // 3つめ・4つめ・5つめ
     await sail(ringPoint(cfg, t3, 0.15));
     st = await snap();
-    assert(st.floats.length === 3 && st.phase === 'done', '3つめの うきで、れんしゅうが終わる');
+    assert(st.floats.length === 3 && st.phase === 'play', '3つめでは、まだ終わらない');
+    assert(/ほかにも/.test(st.hint.join('')), `つづきをさがすよう出る（${st.hint.join(' ')}）`);
+    await sail(ringPoint(cfg, t3 + 1.4));
+    st = await snap();
+    assert(st.floats.length === 4 && st.phase === 'play' && !st.nextShown, '4つめでも、まだ終わらない');
+    await shot('practice-four');
+    await sail(ringPoint(cfg, t3 - 1.4));
+    st = await snap();
+    assert(st.floats.length === 5 && st.phase === 'done', '5つめの うきで、れんしゅうが終わる');
     st = await until((s) => s.nextShown);
     assert(st.nextShown, '少したつと「つぎへ」が出る');
     await shot('practice-done');

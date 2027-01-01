@@ -14,7 +14,7 @@
 //     灯台への線が扇の外なら、赤い「はみ出し」が出る。ぴったりなら灯台が光り、指をはなすと、うきが置かれる。
 //     前のうきに近すぎると置けない。近すぎる うきが光って「ちかいよ！」と言い、置けない所が赤くぬられる。船がはなれると消える
 //     （なにに近いのかが分かるように）
-//     3つ置いたら「つぎへ」で面1へ
+//     5つ置いたら「つぎへ」で面1へ
 //     （うきとうきは、線で結ばない。D20）
 //   面1・面2「まいごの こぶね」: 本体は js/shoot-rescue.js。扇の開きを自分で変えて灯台をともし、ともしたまま、まいごの小船を連れて帰る。
 //     面1は3せき（道は1つ）、面2は5せき（道は2つ）
@@ -43,7 +43,7 @@
   const FONT = '"Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", system-ui, sans-serif';
   const LAND = 2.5; // 岸から上の陸の高さ（歩）。灯台の塔と屋根がおさまる
   const DROP = 0.35; // うきが置かれる動き（秒）
-  const DONE_WAIT = 1.0; // 3つめを置いてから、「つぎへ」が出るまで（秒）
+  const DONE_WAIT = 1.0; // さいごのうきを置いてから、「つぎへ」が出るまで（秒）
   const SEA_WAIT = 1.6; // 面1〜面3で、船がみんな帰ってから、「つぎへ」が出るまで（秒）
 
   function easeOutBack(t) { t = Math.max(0, Math.min(1, t)); const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }
@@ -239,10 +239,16 @@
       pics.buoy(ctx, 0, 0, r, g.u, view.dpr);
       ctx.restore();
     }
+    // 右上の、うきの数。横にならべると説明の札にかかる画面では、下へたてに並べる
     function drawBuoyCounter() {
-      const nar = view.w < 600, r = nar ? 13 : 18, gap = 46, n = L.FLOATS - 1, x0 = nar ? view.w - 30 : view.w - 32 - gap * n, y0 = nar ? 126 : 90; // せまい画面では、説明の札にかくれないように、下へたてに並べる
-      if (nar) pics.tray(ctx, view.w - 50, y0 - 36, 46, 38 * n + 46); else pics.tray(ctx, x0 - 26, y0 - 46, gap * n + 53, 56);
-      for (let i = 0; i <= n; i++) pics.buoy(ctx, nar ? x0 : x0 + i * gap, nar ? y0 + i * 38 : y0, r, g.u, view.dpr, i >= state.floats.length);
+      const small = view.w < 600, r = small ? 13 : 18, gap = small ? 38 : 46, n = L.FLOATS - 1;
+      const plate = 12 * Math.max(14, Math.min(22, Math.min(view.w, view.h) * 0.03)); // 説明の札の、幅の半分（js/hint-plate.js の字の大きさから）
+      const column = small || view.w / 2 + plate > view.w - 58 - gap * n;
+      const x0 = column ? view.w - (small ? 30 : 36) : view.w - 32 - gap * n, y0 = small ? 126 : column ? 100 : 90;
+      if (small) pics.tray(ctx, view.w - 50, y0 - 36, 46, gap * n + 46);
+      else if (column) pics.tray(ctx, x0 - 26, y0 - 44, 52, gap * n + 54);
+      else pics.tray(ctx, x0 - 26, y0 - 46, gap * n + 53, 56);
+      for (let i = 0; i <= n; i++) pics.buoy(ctx, column ? x0 : x0 + i * gap, column ? y0 + i * gap : y0, r, g.u, view.dpr, i >= state.floats.length);
     }
 
     // 近すぎて置けないとき、うきのまわりの「置けない所」（海の上だけ）。
@@ -302,10 +308,10 @@
         drawNearZone();
         L.lights(state.cfg).forEach(function (l) { drawLighthouse(l, state.fit); });
         near.forEach(drawNearFloat);
+        drawBuoyCounter(); // 船より先にかく（せまい画面では、たてに並んだ札が、船の場所にかかる）
         drawBoat(state.boat, mid);
         state.floats.forEach(drawBuoy); // 船の上にかく（うきは船の場所に置くので、下だと、置いたうきがかくれる）
         near.forEach(drawNearBubble);
-        drawBuoyCounter();
         pics.label(ctx, view.w / 2, 23, 'れんしゅう');
       }
       Euclid.hintPlate.draw(ctx, view.w, view.h, hintLines());

@@ -117,41 +117,36 @@ test('れんしゅうは、直角でも陸の側の中心でもない置き方�
   assert.equal(sides.size, 2, '船は左からも右からも始まる');
 });
 
-// 点 p から、a と b を通るまっすぐな線までの遠さ
-function lineDistance(a, b, p) {
-  const dx = b.x - a.x, dy = b.y - a.y;
-  return Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) / Math.hypot(dx, dy);
-}
-
-test('3つのうきは、まっすぐには並ばない（3つめを置ける所は、2つを通るまっすぐな線から0.6歩以上はなれている）', () => {
-  // うき2つ（MIN_GAP 以上はなれた、輪の上の点）を選び、3つめに置ける所（輪の上で、2つから MIN_GAP 以上）と線との遠さを見る
+test('5つのうきは、まっすぐには並ばない（3つめのうきは、両はしのうきを結ぶ線から1.5歩以上はなれる）', () => {
+  // 輪の上で、隣どうしが MIN_GAP 以上はなれた5つ。両はしの開き span と、あいだの3つめの位置 t を、すべて調べる
+  const gap = 2 * Math.asin(L.MIN_GAP / 2 / L.R);
   let least = Infinity;
   for (const cfg of L.CONFIGS) {
-    const ring = seaRing(cfg, 120).filter((p) => Math.abs(p.x) <= BOX.xmax && p.y <= BOX.ymax);
-    for (let i = 0; i < ring.length; i++) {
-      for (let j = i + 1; j < ring.length; j++) {
-        const a = ring[i], b = ring[j];
-        if (!L.farEnough([a], b)) continue;
-        for (const p of ring) {
-          if (!L.farEnough([a, b], p)) continue;
-          least = Math.min(least, lineDistance(a, b, p));
-        }
-        // 線の上を船で動かしても、うき2つから MIN_GAP 以上はなれた所では、ぴったりにならないか、なっても線からはなれた所へ寄る
-        const dx = b.x - a.x, dy = b.y - a.y, n = Math.hypot(dx, dy);
-        for (let t = -20; t <= 20; t += 0.1) {
-          const q = { x: a.x + (dx / n) * t, y: a.y + (dy / n) * t };
-          const r = L.place(cfg, q, BOX);
-          if (r.fit && L.farEnough([a, b], r.p)) least = Math.min(least, lineDistance(a, b, r.p));
-        }
+    const from = Math.asin((L.YMIN - cfg.c) / L.R), whole = Math.PI - 2 * from;
+    for (let span = (L.FLOATS - 1) * gap; span <= whole; span += 0.01) {
+      for (let t = 2 * gap; t <= span - 2 * gap + 1e-9; t += 0.01) {
+        least = Math.min(least, L.R * (Math.cos(span / 2 - t) - Math.cos(span / 2)));
       }
     }
   }
-  assert.ok(least >= 0.6, `いちばん近くても ${least.toFixed(3)} 歩`);
+  assert.equal(L.FLOATS, 5);
+  assert.ok(least >= 1.5, `いちばん近くても ${least.toFixed(3)} 歩`);
+});
+
+test('れんしゅうは、どう置いても詰まない（4つ置いたあとにも、幅0.5歩以上の置き場所が残る）', () => {
+  // うき1つは、輪の上で両側 gap ずつをふさぐ。4つがいちばん広くふさいでも、残りは多くて5か所に分かれる
+  const gap = 2 * Math.asin(L.MIN_GAP / 2 / L.R), n = L.FLOATS - 1;
+  for (let s = 1; s <= 200; s++) {
+    const cfg = L.buildFace1(seeded(s))[0].cfg;
+    const from = Math.asin((L.YMIN - cfg.c) / L.R), whole = Math.PI - 2 * from;
+    const widest = (L.R * (whole - n * 2 * gap)) / (n + 1); // いちばん広い残りは、少なくともこの幅（歩）
+    assert.ok(widest >= 0.5, `${JSON.stringify(cfg)} ${widest.toFixed(3)} 歩`);
+  }
 });
 
 test('説明は1行か2行で、答え（輪・中心・角度）を書かない', () => {
   const texts = [];
-  for (const done of [false, true]) for (const near of [false, true]) for (let floats = 0; floats <= 3; floats++) texts.push(L.hintText({ done, near, floats }));
+  for (const done of [false, true]) for (const near of [false, true]) for (let floats = 0; floats <= L.FLOATS; floats++) texts.push(L.hintText({ done, near, floats }));
   for (const t of texts) {
     assert.ok(t.length >= 1 && t.length <= 2);
     assert.doesNotMatch(t.join(''), /わ[がのをにへ]|まる|えん|ちゅうしん|まんなか|かくど|どの ひろさ/);
@@ -159,11 +154,11 @@ test('説明は1行か2行で、答え（輪・中心・角度）を書かない
 });
 
 test('近すぎて置けないとき: 近すぎる うきだけが選ばれ、説明は、うきに近いと言う（灯台に近いと読ませない）', () => {
-  const a = { x: 0, y: 5 }, b = { x: 4, y: 5 };
-  assert.deepEqual(L.tooClose([a, b], { x: 1, y: 5 }), [a]);
-  assert.deepEqual(L.tooClose([a, b], { x: 2, y: 5 }), [a, b]);
+  const a = { x: 0, y: 5 }, b = { x: 3, y: 5 };
+  assert.deepEqual(L.tooClose([a, b], { x: 0.5, y: 5 }), [a]);
+  assert.deepEqual(L.tooClose([a, b], { x: 1.5, y: 5 }), [a, b]);
   assert.deepEqual(L.tooClose([a, b], { x: -L.MIN_GAP, y: 5 }), []); // ちょうど MIN_GAP なら置ける
-  for (const floats of [1, 2]) assert.match(L.hintText({ near: true, floats }).join(''), /うきに ちかすぎる/);
+  for (const floats of [1, 2, 3, 4]) assert.match(L.hintText({ near: true, floats }).join(''), /うきに ちかすぎる/);
 });
 
 // ---- 面1・面2「まいごの こぶね」 ----

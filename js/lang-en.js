@@ -156,7 +156,7 @@
 
     // ---- ふたつの灯台 ----
     'ちかいよ！': 'Too close!',
-    'うきが 3つ おけた！': 'You placed all 3 buoys!',
+    'うきが 5つ おけた！': 'You placed all 5 buoys!',
     'まえに おいた うきに ちかすぎるよ。': 'That\'s too close to your other buoy.',
     'ほかにも、ぴったりの ところは': 'Are there other spots',
     'あるかな？': 'that fit just right?',
