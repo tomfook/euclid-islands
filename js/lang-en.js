@@ -218,7 +218,7 @@
     'もっと たくさん 食べられる スイカに かえてみよう': 'Try melons that give them more to eat',
     'おくちに 入らなかった！': 'It did not fit in the mouth!',
     'りゅうを もっと うごかしてみよう': 'Try moving the dragons more',
-    'りゅうを うごかす？ それとも 「はじめから」？': 'Move the dragons? Or "Start over"?',
+    'りゅうを うごかす？ それとも 「1回 もどす」？': 'Move the dragons? Or "Undo"?',
     'りゅうを うごかす？ それとも スイカを かえる？': 'Move the dragons? Or change the melons?',
     'りゅうを ゆびで うごかして、おくちを あけよう': 'Drag the dragons to open their mouths',
     'スイカが 入る 大きさに なったら「なげる」！': 'When the melon will fit, press "Throw"!',
@@ -232,7 +232,7 @@
     'のこりの ことも かんがえて のせてね': 'Think about the ones that will be left, too',
     'ぱくっ！': 'Chomp!',
     'なげる！': 'Throw!',
-    'はじめから': 'Start over',
+    '1回 もどす': 'Undo',
 
     // ---- 夕日のトーテム ----
     'ぼう {n}だん': 'Stick: {1} high',

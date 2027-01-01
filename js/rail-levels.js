@@ -109,7 +109,7 @@
     }
   }
 
-  // 2-2・面3: 3切れずつ、n 回で全部食べさせる。小さい組を先に食べさせると、のこりが入らなくなる（「はじめから」でやり直せる）
+  // 2-2・面3: 3切れずつ、n 回で全部食べさせる。小さい組を先に食べさせると、のこりが入らなくなる（「1回 もどす」でやり直せる）
   function feast(n, random) {
     for (;;) {
       const stock = [].concat.apply([], shuffle(TRIPLES, random).slice(0, n));
@@ -157,7 +157,7 @@
       sliceR: Math.min(62 * s, gap * 0.62), seatR: 48 * s,
       seats: [0, 1, 2].map(function (k) { return { x: board.x + (step.need < 3 ? 0 : (k - 1) * pitch), y: board.y }; }),
       throwBtn: wide ? { x: w - dock / 2 - 84 * s, y: h - 56 * s, w: 168 * s, h: 48 * s } : { x: w / 2 + 142 * s, y: floor + 62 * s, w: 150 * s, h: 58 * s },
-      redoBtn: wide ? { x: 14 * s, y: floor - 58 * s, w: 130 * s, h: 44 * s } : { x: w / 2 - 280 * s, y: floor + 70 * s, w: 130 * s, h: 44 * s },
+      undoBtn: wide ? { x: 14 * s, y: floor - 58 * s, w: 130 * s, h: 44 * s } : { x: w / 2 - 280 * s, y: floor + 70 * s, w: 130 * s, h: 44 * s },
       home: wide ? [{ x: w * 0.2, y: floor - R * 1.4 }, { x: w * 0.68, y: floor - R * 1.4 }, { x: w * 0.44, y: top + R * 2 }]
         : [{ x: w * 0.2, y: h * 0.62 }, { x: w * 0.8, y: h * 0.62 }, { x: w * 0.5, y: h * 0.3 }].map(function (p) { return room2(p, w, R, top, floor); }),
     };
@@ -283,7 +283,7 @@
     if (s.msg === 'more') return ['食べられたけど、まだ おなかが すいているよ', 'もっと たくさん 食べられる スイカに かえてみよう'];
     if (s.msg === 'miss') {
       if (s.kind === 'one' || s.kind === 'given') return ['おくちに 入らなかった！', 'りゅうを もっと うごかしてみよう'];
-      return ['おくちに 入らなかった！', s.stuck ? 'りゅうを うごかす？ それとも 「はじめから」？' : 'りゅうを うごかす？ それとも スイカを かえる？'];
+      return ['おくちに 入らなかった！', s.stuck ? 'りゅうを うごかす？ それとも 「1回 もどす」？' : 'りゅうを うごかす？ それとも スイカを かえる？'];
     }
     if (s.kind === 'one') return ['りゅうを ゆびで うごかして、おくちを あけよう', 'スイカが 入る 大きさに なったら「なげる」！'];
     if (s.kind === 'given') return ['スイカが 3つ いっぺんに とんでいくよ', '3びきとも 食べられる 形を さがそう'];
