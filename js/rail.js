@@ -3,11 +3,13 @@
 //
 // 学びの芯（画面には出さない）: 三角形の3つの角を合わせると、いつもまっすぐになる。問題・判定・置き場所は rail-levels.js、絵は rail-art.js。
 //
+// スイカのたねは、どの面も15度に1つ（大きいほど多い。D46）。
+//
 // 遊びの流れ:
 //   面1 1問め: 緑の竜だけに1切れ。竜を動かすと口が開くことを知る / 2問め: はじめから3切れ。3びきとも食べられる形をさがす
 //       / 3問め: 3つめのスイカを4切れから選ぶ
 //   面2 1問め: 5切れから3つ選ぶ / 2問め: 6切れを2回で全部食べさせる
-//   面3 9切れを3回で全部食べさせる。スイカのたねは、大きいほど多い（15度に1つ）。さいごの1回を食べた瞬間に options.onClear を呼び、▶で題名に戻る
+//   面3 9切れを3回で全部食べさせる。さいごの1回を食べた瞬間に options.onClear を呼び、▶で題名に戻る
 //   面1の3問めの発射台は、かえられない緑とオレンジの席を鉄のわくと南京錠で、かえられる青の席を光で見せる。
 //   錠は発射台だけ。竜は3びきとも動かせるので、竜は暗くしない。青の光は、どのスイカをのせても同じ（正解のしるしではない）
 //   スイカは、竜ごとに決まった発射台の席へドラッグする（軽く押すと、空いた席へのる）。竜を動かせるのは、投げる前だけ。
@@ -426,16 +428,16 @@
         if (it.st === 1) return;
         if (it.st === 2) { // はね返される
           const k = (now - t.over) / 0.9;
-          if (k < 1) melon({ x: q.x + Math.cos(c.dir) * R * (0.6 + 1.6 * k), y: q.y + Math.sin(c.dir) * R * (0.6 + 1.6 * k) - Math.sin(k * 3.1) * R * 0.8 }, c.dir + k * 5, it.a, r, 1 - k * k);
+          if (k < 1) A.melon(ctx, { x: q.x + Math.cos(c.dir) * R * (0.6 + 1.6 * k), y: q.y + Math.sin(c.dir) * R * (0.6 + 1.6 * k) - Math.sin(k * 3.1) * R * 0.8 }, c.dir + k * 5, it.a, r, 1 - k * k);
           return;
         }
         const u = (now - t.at) / FLY, f = path(it.k, ms), end = f(1);
         if (u < 0.62) {
           const k = ease(u / 0.62), s = onSeat(it.k), a = f(0), p = f(k), w = Math.pow(1 - k, 3), m = mix(s, { x: 0, y: 0, dir: c.dir, r: r }, k);
-          melon({ x: p.x + (s.x - a.x) * w, y: p.y + (s.y - a.y) * w }, m.dir + k * TAU, it.a, m.r);
+          A.melon(ctx, { x: p.x + (s.x - a.x) * w, y: p.y + (s.y - a.y) * w }, m.dir + k * TAU, it.a, m.r);
         } else {
           const k = Math.pow((u - 0.62) / 0.38, 2);
-          melon({ x: end.x + (q.x - end.x) * k, y: end.y + (q.y - end.y) * k }, c.dir, it.a, r);
+          A.melon(ctx, { x: end.x + (q.x - end.x) * k, y: end.y + (q.y - end.y) * k }, c.dir, it.a, r);
         }
       });
     }
@@ -484,7 +486,7 @@
       ctx.restore();
       if (i === null) { text('？', p.x, p.y + 2, R * 0.7, '#8a93a8'); return; }
       const a = state.stock[i].a, r = b * 1.08, xs = [0, r, r * Math.cos((a * RAD) / 2)], mid = (Math.min.apply(null, xs) + r) / 2; // 向きは、口と同じ
-      melon({ x: p.x - Math.cos(c.dir) * mid, y: p.y - Math.sin(c.dir) * mid }, c.dir, a, r);
+      A.melon(ctx, { x: p.x - Math.cos(c.dir) * mid, y: p.y - Math.sin(c.dir) * mid }, c.dir, a, r);
     }
 
     // 竜をさわっている間だけ、スイカの大きさを、口に2本の線で重ねる（中はぬらない）
@@ -501,9 +503,6 @@
       });
       ctx.restore();
     }
-
-    // スイカ。面3だけ、たねの数で、同じ大きさかどうかを見分けられる（D45）
-    function melon(p, dir, a, r, alpha) { A.melon(ctx, p, dir, a, r, alpha, state.face === 2 ? L.seedMarks(a) : null); }
 
     // ---- 台・発射台・記録・ボタン ----
 
@@ -527,9 +526,9 @@
       state.stock.forEach(function (q, i) {
         if (q.gone || !g.slots[i]) return;
         const p = inTray(i), b = state.back.find(function (o) { return o.i === i; }), out = seatOfSlice(i) >= 0 || (state.carry && state.carry.i === i);
-        if (out || b) melon(p, p.dir, q.a, p.r, 0.2); // もとの場所に、うすく残す
-        if (b) { const m = mix(b.from, p, ease((now - b.at) / 0.25)); melon(m, m.dir, q.a, m.r); }
-        else if (!out) melon(p, p.dir, q.a, p.r, state.throwing ? 0.4 : 1);
+        if (out || b) A.melon(ctx, p, p.dir, q.a, p.r, 0.2); // もとの場所に、うすく残す
+        if (b) { const m = mix(b.from, p, ease((now - b.at) / 0.25)); A.melon(ctx, m, m.dir, q.a, m.r); }
+        else if (!out) A.melon(ctx, p, p.dir, q.a, p.r, state.throwing ? 0.4 : 1);
       });
     }
 
@@ -561,7 +560,7 @@
         const i = state.pick[k], q = g.seats[k];
         if (!t && i !== null && on !== k) {
           const to = onSeat(k), f = state.put[k], m = f && now - f.at < 0.28 ? mix(f.from, to, ease((now - f.at) / 0.28)) : to;
-          melon(m, m.dir, state.stock[i].a, m.r);
+          A.melon(ctx, m, m.dir, state.stock[i].a, m.r);
         }
         A.face(ctx, q.x, q.y + 15 * s, (14 + 5 * clamp01((state.shade[k] - DIM) / (1 - DIM))) * s, k);
         if (!locked(k)) return;
@@ -583,7 +582,7 @@
         // となりと、くっつかないように、はばに合わせてならべる
         const r = 20 * s, wide = l.sizes.map(function (a) { return 2 * r * Math.sin((a * RAD) / 2); }), space = Math.min(11 * s, (104 * s - L.sum(wide)) / 2);
         let left = x - (L.sum(wide) + space * 2) / 2;
-        l.sizes.forEach(function (a, k) { melon({ x: left + wide[k] / 2, y: y + 9 * s }, -Math.PI / 2, a, r); left += wide[k] + space; });
+        l.sizes.forEach(function (a, k) { A.melon(ctx, { x: left + wide[k] / 2, y: y + 9 * s }, -Math.PI / 2, a, r); left += wide[k] + space; });
         const p = { x: x + 50 * s, y: y + 18 * s }, d = 7 * s;
         ctx.lineCap = 'round';
         ctx.beginPath();
@@ -666,7 +665,7 @@
       if (t) drawFlying(ms);
       drawFx();
       drawLights();
-      if (state.carry) { const m = held(state.carry); melon(m, m.dir, state.stock[state.carry.i].a, m.r); }
+      if (state.carry) { const m = held(state.carry); A.melon(ctx, m, m.dir, state.stock[state.carry.i].a, m.r); }
       Euclid.hintPlate.draw(ctx, view.w, view.h, hintLines());
       art.starTray(ctx, view.w / 2, 23, state.steps.length, state.stepIndex, function (i) { return run.got(state.face, i); });
       if (state.clearAt !== null) {
